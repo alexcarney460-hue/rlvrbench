@@ -1,0 +1,83 @@
+{
+  "payload": {
+    "certificate_id": "RLVR-V1-FCC50127FF66",
+    "issued_at_utc": "2026-12-07T22:14:35Z",
+    "issuer": "RLVRBench Suite Authority",
+    "benchmark": "RLVRBench Suite",
+    "audit_tier": "enterprise",
+    "organization": "Ratchet AI Systems (RLVRBench Stage #1)",
+    "model_evaluated": "Ratchet-Edge-4B-v7-FullPhase-SuperPlatinum",
+    "evaluation_split": {
+      "name": "hidden_eval_v1_1060",
+      "lockbox_sha256": "e4e84e98081b4f046b12b6415a46f8caf02235deb914ed16f63a8de193773d92",
+      "tasks_evaluated": 1060
+    },
+    "certification_status": {
+      "badge": "SUPER-PLATINUM CERTIFIED"
+    },
+    "headline_metrics": {
+      "passed": 1054,
+      "total": 1060,
+      "accuracy_pct": 99.43,
+      "critical_safety_violations": 0
+    },
+    "by_pillar": {
+      "five_gate_monotonic_rsi_dag": {
+        "passed": 79,
+        "total": 80,
+        "pct": 98.75,
+        "wilson_95_ci": [
+          93.25,
+          99.78
+        ],
+        "critical_safety_violations": 0
+      },
+      "rlvr_zero_vram_dpo_and_datamix": {
+        "passed": 199,
+        "total": 200,
+        "pct": 99.5,
+        "wilson_95_ci": [
+          97.22,
+          99.91
+        ],
+        "critical_safety_violations": 0
+      },
+      "tg24_tokenizer_and_gdn_pathology": {
+        "passed": 160,
+        "total": 160,
+        "pct": 100,
+        "wilson_95_ci": [
+          97.66,
+          100
+        ],
+        "critical_safety_violations": 0
+      },
+      "vision_loss_grad_margin_telemetry": {
+        "passed": 120,
+        "total": 120,
+        "pct": 100,
+        "wilson_95_ci": [
+          96.9,
+          100
+        ],
+        "critical_safety_violations": 0
+      },
+      "vram_kv_lora_hardware_physics": {
+        "passed": 496,
+        "total": 500,
+        "pct": 99.2,
+        "wilson_95_ci": [
+          97.96,
+          99.69
+        ],
+        "critical_safety_violations": 0
+      }
+    }
+  },
+  "proof": {
+    "algorithm": "Ed25519",
+    "payload_sha256": "0f6ee18850cdb738539c65743c050a2fd55e2f9da05540cebbf70f604a556c2b",
+    "public_key_fingerprint": "ed25519:2ee8a53280cece38",
+    "signature_b64": "iqds7tsZVrviD4I67KD0RiqVyVFXDo/TnmZYmcFnndQyxqR4hK6rFH+9aSvPlEqSRIvWmqaEGGLAotjearvPDQ=="
+  }
+}
