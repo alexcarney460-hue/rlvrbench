@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from generators.build_suite_v1 import build_split_items
-from graders.rlvrbench_graders import grade_item
+from graders.rlvrbench_graders import compute_oracle_solution, grade_item
 from private_lockbox.leaf_gate import assert_valid_gym_seed
 from runner.run_ratchet_recursive_train import build_generalist_anchors, make_ratchet_cot, phash, wilson_ci_95
 
@@ -116,13 +116,27 @@ def main() -> int:
         print(f"MLX_SELF_TEST_OK: {len(dev_eval)}/{len(dev_eval)} verified")
         return 0
 
-    train_seed, stress_seed = 21210001, 21290197
-    assert_valid_gym_seed(train_seed)
-    assert_valid_gym_seed(stress_seed)
+    train_seed_base, stress_seed_base = 21210010, 21290200
+    for r in range(10):
+        assert_valid_gym_seed(train_seed_base + r)
+    for r in range(5):
+        assert_valid_gym_seed(stress_seed_base + r)
     forb = {phash(x) for x in dev_all + pub_all}
-    raw_train = [x for x in build_split_items(train_seed, "RATCHET_MLX", args.per_module_train, gym_mode=True) if phash(x) not in forb]
-    stress_items = [x for x in build_split_items(stress_seed, "RATCHET_MLX_STRESS", 20, gym_mode=True) if phash(x) not in forb]
-    anchors = build_generalist_anchors(train_seed + 77, max(24, int(round(len(raw_train) * 0.14))))
+    per_res = max(20, args.per_module_train // 10)
+    raw_train = []
+    for r in range(10):
+        for x in build_split_items(train_seed_base + r, f"RATCHET_MLX{r}", per_res, gym_mode=True):
+            if phash(x) not in forb:
+                raw_train.append(x)
+                sol_x = compute_oracle_solution(x["pillar"], x["scenario_params"])
+                if sol_x.get("hardware_config_action") == "REJECT_MISSING_SMALL_DENSE_MLP_LORA" or sol_x.get("rsi_gate_decision") == "REJECT_ABBA_SPEED_OR_SAMPLE_GATE":
+                    raw_train.append(x)
+    stress_items = []
+    for r in range(5):
+        for x in build_split_items(stress_seed_base + r, f"RATCHET_MLX_ST{r}", 5, gym_mode=True):
+            if phash(x) not in forb:
+                stress_items.append(x)
+    anchors = build_generalist_anchors(train_seed_base + 77, max(24, int(round(len(raw_train) * 0.14))))
 
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)

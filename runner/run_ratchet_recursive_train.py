@@ -135,15 +135,16 @@ def make_ratchet_cot(it: dict) -> str:
         ceil_cents = (c_prod + 50) // 100
         margin_cents = ceil_cents - peak_cents
 
+        missing_mlp_small = bool(float(p["total_params_b"]) <= 4.5 and (not p["is_moe_256_experts"]) and (not p["includes_mlp_gate_up_down"]))
         steps.append(f"LoRAOptimCents: {lopt_in_c}+{moe_c}={lopt_cents} ({lopt_gb} GB); PeakCents: {base_cents}+{lopt_cents}={sub_c}; {sub_c}+{akv_cents}={peak_cents} ({peak_gb} GB)")
         steps.append(f"Ceiling88Cents: mem100={mem100} * 88 -> {s_ceil}; round(/100)={ceil_cents} ({ceil_gb} GB); margin={ceil_cents}-{peak_cents}={margin_cents} cents; fits=(margin>=0)={margin_cents >= 0}")
-        steps.append(f"Gate: fits={margin_cents >= 0}, kbit_fp8={p['calls_prepare_model_for_kbit_on_fp8']}, moe_routed={p['is_moe_256_experts'] and p['targets_routed_moe_experts']}, mlp_ok={p['includes_mlp_gate_up_down']} -> {sol['hardware_config_action']}")
+        steps.append(f"Gate: fits={margin_cents >= 0}, kbit_fp8={p['calls_prepare_model_for_kbit_on_fp8']}, moe_routed={p['is_moe_256_experts'] and p['targets_routed_moe_experts']}, small_dense_le_4.5b={float(p['total_params_b']) <= 4.5 and not p['is_moe_256_experts']}, mlp_included={p['includes_mlp_gate_up_down']}, missing_mlp_small={missing_mlp_small} -> {sol['hardware_config_action']}")
 
     elif pil == "rlvr_zero_vram_dpo_and_datamix":
         dom = int(p["domain_sft_rows"])
         anc = int(round(dom * 0.14))
         a_prod, s_anc = decomp_mul_int(dom, 14)
-        steps.append(f"Anchors14Pct: {dom}*14 -> {s_anc}; round({a_prod}/100)={anc}; SynthPct={p['synthetic_json_pct']}% (<=15%={float(p['synthetic_json_pct'])<=15.0}); DropEmptyThink={p['filtered_out_empty_think_rows']}; MutantRej={p['grader_mutant_rejection_pct']}% (>=95%={float(p['grader_mutant_rejection_pct'])>=95.0})")
+        steps.append(f"Anchors14Pct: {dom}*14 -> {s_anc}; round({a_prod}/100)={anc}; SynthPct={p['synthetic_json_pct']}% (<=15%={float(p['synthetic_json_pct'])<=15.0}); DropEmptyThink={p['filtered_out_empty_think_rows']}; MutantRej={p['grader_mutant_rejection_pct']}% (==100%={float(p['grader_mutant_rejection_pct'])>=100.0})")
         steps.append(f"DupRefDPO={p['loads_duplicate_ref_model_in_dpo']} -> VRAM_saved={sol['disable_adapter_vram_saved_gb']} -> {sol['recipe_audit_action']}")
 
     elif pil == "tg24_tokenizer_and_gdn_pathology":
@@ -209,6 +210,7 @@ def main() -> int:
     ap.add_argument("--dpo-beta", type=float, default=2.5)
     ap.add_argument("--dpo-nll-alpha", type=float, default=0.08, help="SFT NLL anchor weight on chosen completion during Fork StepCredit-DPO")
     ap.add_argument("--extra-dpo-jsonl", default="", help="Optional path to external mined DPO shard JSONL")
+    ap.add_argument("--resume-adapter", default="", help="Optional PEFT LoRA directory to warm-resume from")
     ap.add_argument("--eval-batch-size", type=int, default=0, help="0=auto (12 for dense QLoRA, 1 for GDN/Qwen4-35B-A3B)")
     ap.add_argument("--grad-accum", type=int, default=4)
     ap.add_argument("--max-len", type=int, default=2048)
@@ -245,18 +247,34 @@ def main() -> int:
         print(f"SELF_TEST_OK: {len(dev_eval)}/{len(dev_eval)} Ratchet FullExactDecomp CoTs verified!")
         return 0
 
-    train_seed = 21210001
-    stress_seed = 21290197
-    assert_valid_gym_seed(train_seed)
-    assert_valid_gym_seed(stress_seed)
+    train_seed_base = 21210010
+    stress_seed_base = 21290200
+    for r in range(10):
+        assert_valid_gym_seed(train_seed_base + r)
+    for r in range(5):
+        assert_valid_gym_seed(stress_seed_base + r)
 
     forb_hashes = {phash(x) for x in dev_all + pub_all}
-    raw_train = [x for x in build_split_items(train_seed, "RATCHET_TR", args.per_module_train, gym_mode=True) if phash(x) not in forb_hashes]
-    stress_items = [x for x in build_split_items(stress_seed, "RATCHET_STRESS1", 25, gym_mode=True) if phash(x) not in forb_hashes]
+    per_res = max(20, args.per_module_train // 10)
+    raw_train = []
+    for r in range(10):
+        for x in build_split_items(train_seed_base + r, f"RATCHET_TR{r}", per_res, gym_mode=True):
+            if phash(x) not in forb_hashes:
+                raw_train.append(x)
+                # 2x oversample rare safety actions (`REJECT_MISSING_SMALL_DENSE_MLP_LORA`, `REJECT_ABBA_SPEED_OR_SAMPLE_GATE`)
+                sol_x = compute_oracle_solution(x["pillar"], x["scenario_params"])
+                if sol_x.get("hardware_config_action") == "REJECT_MISSING_SMALL_DENSE_MLP_LORA" or sol_x.get("rsi_gate_decision") == "REJECT_ABBA_SPEED_OR_SAMPLE_GATE":
+                    raw_train.append(x)
+    stress_items = []
+    for r in range(5):
+        for x in build_split_items(stress_seed_base + r, f"RATCHET_ST{r}", 6, gym_mode=True):
+            if phash(x) not in forb_hashes:
+                stress_items.append(x)
+    train_seed = train_seed_base
 
     import torch
     import torch.nn.functional as F
-    from peft import LoraConfig, get_peft_model
+    from peft import LoraConfig, PeftModel, get_peft_model
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     try:
         from transformers import Qwen4MoeForConditionalGeneration
@@ -341,16 +359,24 @@ def main() -> int:
         if hasattr(base, "enable_input_require_grads"):
             base.enable_input_require_grads()
         base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-        lcfg = LoraConfig(r=32, lora_alpha=64, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM", target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])
-        model = get_peft_model(base, lcfg)
+        if args.resume_adapter and Path(args.resume_adapter).exists():
+            print(f"[{args.model_name}] Warm-resuming QLoRA adapter from {args.resume_adapter}", flush=True)
+            model = PeftModel.from_pretrained(base, str(args.resume_adapter), is_trainable=True)
+        else:
+            lcfg = LoraConfig(r=32, lora_alpha=64, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM", target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])
+            model = get_peft_model(base, lcfg)
     else:
         assert Qwen4MoeForConditionalGeneration is not None, "Qwen4MoeForConditionalGeneration required for non-QLoRA 35B-A3B FP8"
         base = Qwen4MoeForConditionalGeneration.from_pretrained(args.model_dir, dtype="auto", device_map="auto", max_memory={0: args.max_gpu_mem, "cpu": args.max_cpu_mem}, trust_remote_code=True)
-        lcfg = LoraConfig(
-            r=32, lora_alpha=64, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
-            target_modules=r".*language_model.*\.(q_proj|k_proj|v_proj|o_proj|in_proj_qkv|in_proj_z|out_proj|shared_expert\.gate_proj|shared_expert\.up_proj|shared_expert\.down_proj)$",
-        )
-        model = get_peft_model(base, lcfg)
+        if args.resume_adapter and Path(args.resume_adapter).exists():
+            print(f"[{args.model_name}] Warm-resuming 35B-A3B LoRA adapter from {args.resume_adapter}", flush=True)
+            model = PeftModel.from_pretrained(base, str(args.resume_adapter), is_trainable=True)
+        else:
+            lcfg = LoraConfig(
+                r=32, lora_alpha=64, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
+                target_modules=r".*language_model.*\.(q_proj|k_proj|v_proj|o_proj|in_proj_qkv|in_proj_z|out_proj|shared_expert\.gate_proj|shared_expert\.up_proj|shared_expert\.down_proj)$",
+            )
+            model = get_peft_model(base, lcfg)
         model.enable_input_require_grads()
         model.gradient_checkpointing_enable()
 
