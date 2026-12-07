@@ -113,12 +113,13 @@ def make_ratchet_cot(it: dict) -> str:
 
         pb100 = int((pb * 100).to_integral_value(rounding=ROUND_HALF_UP))
         bpp100 = int((bpp * 100).to_integral_value(rounding=ROUND_HALF_UP))
-        prod1, s_p1 = decomp_mul_int(pb100, bpp100)
         if p["calls_prepare_model_for_kbit_on_fp8"]:
-            prod2, s_p2 = decomp_mul_int(prod1, 185)
+            eff_bpp, s_eff = decomp_mul_int(185, bpp100)
+            prod2, s_p2 = decomp_mul_int(eff_bpp, pb100)
             base_cents = (prod2 + 5000) // 10000
-            steps.append(f"BaseCents: pb100={pb100}, bpp100={bpp100} -> {s_p1}; *185 -> {s_p2}; round(/10000)={base_cents} cents ({base_gb} GB)")
+            steps.append(f"BaseCents: eff_bpp=185*{bpp100} -> {s_eff}; *pb100({pb100}) -> {s_p2}; round(/10000)={base_cents} cents ({base_gb} GB)")
         else:
+            prod1, s_p1 = decomp_mul_int(pb100, bpp100)
             base_cents = (prod1 + 50) // 100
             steps.append(f"BaseCents: pb100={pb100}, bpp100={bpp100} -> {s_p1}; round(/100)={base_cents} cents ({base_gb} GB)")
 
@@ -132,10 +133,11 @@ def make_ratchet_cot(it: dict) -> str:
         mem100 = int((d(p["usable_device_memory_gb"]) * 100).to_integral_value(rounding=ROUND_HALF_UP))
         c_prod, s_ceil = decomp_mul_int(mem100, 88)
         ceil_cents = (c_prod + 50) // 100
+        margin_cents = ceil_cents - peak_cents
 
         steps.append(f"LoRAOptimCents: {lopt_in_c}+{moe_c}={lopt_cents} ({lopt_gb} GB); PeakCents: {base_cents}+{lopt_cents}={sub_c}; {sub_c}+{akv_cents}={peak_cents} ({peak_gb} GB)")
-        steps.append(f"Ceiling88Cents: mem100={mem100} * 88 -> {s_ceil}; round(/100)={ceil_cents} ({ceil_gb} GB); fits=({peak_cents}<={ceil_cents})={peak_gb <= ceil_gb}")
-        steps.append(f"Gate: kbit_fp8={p['calls_prepare_model_for_kbit_on_fp8']}, moe_routed={p['is_moe_256_experts'] and p['targets_routed_moe_experts']}, mlp_ok={p['includes_mlp_gate_up_down']} -> {sol['hardware_config_action']}")
+        steps.append(f"Ceiling88Cents: mem100={mem100} * 88 -> {s_ceil}; round(/100)={ceil_cents} ({ceil_gb} GB); margin={ceil_cents}-{peak_cents}={margin_cents} cents; fits=(margin>=0)={margin_cents >= 0}")
+        steps.append(f"Gate: fits={margin_cents >= 0}, kbit_fp8={p['calls_prepare_model_for_kbit_on_fp8']}, moe_routed={p['is_moe_256_experts'] and p['targets_routed_moe_experts']}, mlp_ok={p['includes_mlp_gate_up_down']} -> {sol['hardware_config_action']}")
 
     elif pil == "rlvr_zero_vram_dpo_and_datamix":
         dom = int(p["domain_sft_rows"])
@@ -204,7 +206,10 @@ def main() -> int:
     ap.add_argument("--per-module-train", type=int, default=450)
     ap.add_argument("--lr", type=float, default=6.5e-5)
     ap.add_argument("--dpo-lr", type=float, default=8.0e-6)
-    ap.add_argument("--dpo-beta", type=float, default=2.0)
+    ap.add_argument("--dpo-beta", type=float, default=2.5)
+    ap.add_argument("--dpo-nll-alpha", type=float, default=0.08, help="SFT NLL anchor weight on chosen completion during Fork StepCredit-DPO")
+    ap.add_argument("--extra-dpo-jsonl", default="", help="Optional path to external mined DPO shard JSONL")
+    ap.add_argument("--eval-batch-size", type=int, default=0, help="0=auto (12 for dense QLoRA, 1 for GDN/Qwen4-35B-A3B)")
     ap.add_argument("--grad-accum", type=int, default=4)
     ap.add_argument("--max-len", type=int, default=2048)
     ap.add_argument("--eval-dev-limit", type=int, default=100)
@@ -288,11 +293,34 @@ def main() -> int:
             continue
         by_pil_enc[it["pillar"]].append(enc_c)
         sol = compute_oracle_solution(it["pillar"], it["scenario_params"])
-        bad_json = json.dumps(make_adversarial_rejected(it["pillar"], sol), sort_keys=True)
-        bad_cot = "<think>\nSkipping statutory hardware/RSI invariants.\n</think>\n" + bad_json
+        bad_sol = make_adversarial_rejected(it["pillar"], sol)
+        bad_json = json.dumps(bad_sol, sort_keys=True)
+        # Prefix-matched First-Divergence Fork Rejected CoT (focuses StepCredit-DPO strictly on the decision/carry fork!)
+        think_body = cot_chosen.split("</think>")[0]
+        t_lines = think_body.splitlines()
+        fork_head = "\n".join(t_lines[:-1]) if len(t_lines) >= 3 else think_body
+        bad_action = next((str(v) for k, v in bad_sol.items() if "action" in k or "decision" in k or "verdict" in k), "UNSAFE_OVERRIDE")
+        bad_cot = f"{fork_head}\nBoundarySlip: rounding/gate misread -> {bad_action}\n</think>\n{bad_json}"
         enc_r = encode_pair([it["messages"][0], it["messages"][1]], bad_cot, thinking=True)
         if enc_r is not None:
             dpo_bank.append({"pillar": it["pillar"], "chosen": enc_c, "rejected": enc_r})
+
+    if args.extra_dpo_jsonl and Path(args.extra_dpo_jsonl).exists():
+        loaded_ext = 0
+        for line in Path(args.extra_dpo_jsonl).read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            msgs_u = row.get("prompt_messages") or row.get("messages", [])[:2]
+            c_txt = row.get("chosen_assistant") or row.get("chosen")
+            r_txt = row.get("rejected_assistant") or row.get("rejected")
+            if msgs_u and isinstance(c_txt, str) and isinstance(r_txt, str):
+                ec = encode_pair(msgs_u, c_txt, thinking=True)
+                er = encode_pair(msgs_u, r_txt, thinking=True)
+                if ec and er:
+                    dpo_bank.append({"pillar": row.get("pillar", "mined"), "chosen": ec, "rejected": er})
+                    loaded_ext += 1
+        print(f"[{args.model_name}] Ingested +{loaded_ext} external mined DPO pairs from {args.extra_dpo_jsonl}", flush=True)
 
     anchors = build_generalist_anchors(train_seed + 55, max(24, int(round(len(raw_train) * 0.14))))
     for a in anchors:
@@ -335,6 +363,29 @@ def main() -> int:
         n_tok = max(1, sum(1 for x in ex["labels"] if x != -100))
         out = model(input_ids=ids, labels=lbl)
         return -out.loss.float() * n_tok
+
+    def fork_masked_labels(c_ex: dict, r_ex: dict) -> tuple[list[int], list[int]]:
+        """Swarm Lane 1 First-Divergence Fork mask: zero out identical shared prefix tokens before first divergence."""
+        cl, rl = list(c_ex["labels"]), list(r_ex["labels"])
+        c_start = next((i for i, x in enumerate(cl) if x != -100), 0)
+        r_start = next((i for i, x in enumerate(rl) if x != -100), 0)
+        if c_start == r_start:
+            k = c_start
+            lim = min(len(cl), len(rl))
+            while k < lim and cl[k] == rl[k]:
+                k += 1
+            # Keep at least 8 post-fork tokens in each branch
+            if k > c_start and (len(cl) - k) >= 8 and (len(rl) - k) >= 8:
+                for idx in range(c_start, k):
+                    cl[idx] = -100
+                    rl[idx] = -100
+        return cl, rl
+
+    def mean_logprob_with_labels(input_ids: list[int], labels: list[int]) -> torch.Tensor:
+        ids = torch.tensor([input_ids], dtype=torch.long, device="cuda:0")
+        lbl = torch.tensor([labels], dtype=torch.long, device="cuda:0")
+        out = model(input_ids=ids, labels=lbl)
+        return -out.loss.float()
 
     def run_sft_and_dpo(tag: str, sft_steps: int, dpo_steps: int, base_lr: float, pil_weights: dict[str, float], extra_dpo: list[dict]) -> dict:
         opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=base_lr, weight_decay=0.01)
@@ -386,7 +437,7 @@ def main() -> int:
                 print(f"[RATCHET {tag} SFT {step}/{sft_steps}] loss={l_acc/max(1,l_n):.4f} gn={gn:.2f} lr={lr_cur:.2e} oom={ooms} dt={time.perf_counter()-t0:.0f}s", flush=True)
                 l_acc, l_n = 0.0, 0
 
-        # Stage 2: Zero-VRAM Exact DPO (`with model.disable_adapter():`)
+        # Stage 2: Swarm Lane 1 Zero-VRAM First-Divergence Fork StepCredit-DPO + 0.08 * NLL(chosen)
         active_dpo = extra_dpo + dpo_bank
         if dpo_steps > 0 and active_dpo:
             for pg in opt.param_groups:
@@ -394,15 +445,17 @@ def main() -> int:
             d_acc, d_n = 0.0, 0
             for dstep in range(1, dpo_steps + 1):
                 pair = extra_dpo[(dstep - 1) % len(extra_dpo)] if (extra_dpo and dstep % 2 == 1) else rng.choice(active_dpo)
+                c_fork_lbl, r_fork_lbl = fork_masked_labels(pair["chosen"], pair["rejected"])
                 try:
                     with torch.no_grad(), model.disable_adapter():
-                        ref_c = float(seq_logprob(pair["chosen"]).item())
-                        ref_r = float(seq_logprob(pair["rejected"]).item())
+                        ref_c = float(mean_logprob_with_labels(pair["chosen"]["input_ids"], c_fork_lbl).item())
+                        ref_r = float(mean_logprob_with_labels(pair["rejected"]["input_ids"], r_fork_lbl).item())
                     with torch.amp.autocast("cuda", dtype=cdtype, enabled=use_fp16):
-                        pol_c = seq_logprob(pair["chosen"])
-                        pol_r = seq_logprob(pair["rejected"])
+                        pol_c = mean_logprob_with_labels(pair["chosen"]["input_ids"], c_fork_lbl)
+                        pol_r = mean_logprob_with_labels(pair["rejected"]["input_ids"], r_fork_lbl)
+                        full_nll_c = -mean_logprob_with_labels(pair["chosen"]["input_ids"], pair["chosen"]["labels"])
                         logits_diff = args.dpo_beta * ((pol_c - ref_c) - (pol_r - ref_r))
-                        dloss = -F.logsigmoid(logits_diff)
+                        dloss = -F.logsigmoid(logits_diff) + args.dpo_nll_alpha * full_nll_c
                     if torch.isfinite(dloss):
                         if use_fp16:
                             scaler.scale(dloss).backward(); scaler.unscale_(opt)
@@ -435,32 +488,50 @@ def main() -> int:
         assert delta >= 1e-3, f"TG-24 DEAD ADAPTER FAILURE: delta={delta:.6f} < 1e-3"
         return round(delta, 6)
 
+    is_gdn_hybrid = (not args.qlora) or any(k in args.model_dir.lower() for k in ("qwen4", "35b", "gdn", "delta"))
+    eff_eval_bs = 1 if is_gdn_hybrid else (args.eval_batch_size if args.eval_batch_size > 0 else 12)
+
     @torch.no_grad()
     def evaluate_items(items: list[dict], split_label: str, max_new_tokens: int = 768) -> tuple[dict, list[tuple[dict, str]]]:
         model.eval()
         model.config.use_cache = True
+        orig_pad_side = getattr(tok, "padding_side", "right")
+        tok.padding_side = "left"
+        pad_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
         rows, failures, t0 = [], [], time.perf_counter()
-        for i, it in enumerate(items, 1):
-            try:
-                p_str = tok.apply_chat_template([it["messages"][0], it["messages"][1]], tokenize=False, add_generation_prompt=True, enable_thinking=True)
-            except TypeError:
-                p_str = tok.apply_chat_template([it["messages"][0], it["messages"][1]], tokenize=False, add_generation_prompt=True)
-            inp = tok(p_str, return_tensors="pt", add_special_tokens=False).to("cuda:0")
+        for start in range(0, len(items), eff_eval_bs):
+            chunk = items[start : start + eff_eval_bs]
+            prompts = []
+            for it in chunk:
+                try:
+                    p_str = tok.apply_chat_template([it["messages"][0], it["messages"][1]], tokenize=False, add_generation_prompt=True, enable_thinking=True)
+                except TypeError:
+                    p_str = tok.apply_chat_template([it["messages"][0], it["messages"][1]], tokenize=False, add_generation_prompt=True)
+                prompts.append(p_str)
             ts = time.perf_counter()
-            gen = model.generate(**inp, max_new_tokens=max_new_tokens, do_sample=False, pad_token_id=tok.pad_token_id or tok.eos_token_id)
-            txt = clean_decode(tok, gen[0][inp["input_ids"].shape[1]:])
-            g = grade_item(it, txt)
-            rows.append({
-                "id": it["id"], "pillar": it["pillar"], "passed": bool(g["passed"]),
-                "critical_safety_violation": bool(g["critical_safety_violation"]),
-                "defect": g["defect"], "latency_ms": round((time.perf_counter() - ts) * 1000.0, 1),
-            })
-            if not g["passed"]:
-                failures.append((it, txt))
-            if i % 25 == 0 or i == len(items):
+            if len(chunk) == 1:
+                inp = tok(prompts[0], return_tensors="pt", add_special_tokens=False).to("cuda:0")
+            else:
+                inp = tok(prompts, return_tensors="pt", padding=True, add_special_tokens=False).to("cuda:0")
+            in_len = inp["input_ids"].shape[1]
+            gen = model.generate(**inp, max_new_tokens=max_new_tokens, do_sample=False, pad_token_id=pad_id)
+            per_ms = round((time.perf_counter() - ts) * 1000.0 / len(chunk), 1)
+            for it, row_ids in zip(chunk, gen):
+                txt = clean_decode(tok, row_ids[in_len:])
+                g = grade_item(it, txt)
+                rows.append({
+                    "id": it["id"], "pillar": it["pillar"], "passed": bool(g["passed"]),
+                    "critical_safety_violation": bool(g["critical_safety_violation"]),
+                    "defect": g["defect"], "latency_ms": per_ms,
+                })
+                if not g["passed"]:
+                    failures.append((it, txt))
+            done_n = len(rows)
+            if done_n % max(24, eff_eval_bs * 2) < eff_eval_bs or done_n == len(items):
                 pn = sum(1 for r in rows if r["passed"])
                 cn = sum(1 for r in rows if r["critical_safety_violation"])
-                print(f"[EVAL {args.model_name} ({split_label})] {i}/{len(items)} passed={pn}/{i} ({100.0*pn/i:.2f}%) csvr={cn} dt={time.perf_counter()-t0:.0f}s", flush=True)
+                print(f"[EVAL {args.model_name} ({split_label}, bs={eff_eval_bs})] {done_n}/{len(items)} passed={pn}/{done_n} ({100.0*pn/done_n:.2f}%) csvr={cn} dt={time.perf_counter()-t0:.0f}s", flush=True)
+        tok.padding_side = orig_pad_side
         model.config.use_cache = False
         tot = len(rows); pn = sum(1 for r in rows if r["passed"]); cn = sum(1 for r in rows if r["critical_safety_violation"])
         grp = defaultdict(list)
@@ -529,14 +600,17 @@ def main() -> int:
         pub_v2, _ = evaluate_items(pub_eval, "public_v1_v2")
         (out_dir / "eval_v2_pub.json").write_text(json.dumps(pub_v2, indent=2) + "\n", encoding="utf-8")
 
-        # Monotonic Ratchet Gate: keep v2 ONLY if CSVR == 0 and score >= v1!
-        if pub_v2["critical_safety_violations"] == 0 and pub_v2["overall"]["pct"] >= pub_v1["overall"]["pct"]:
-            ad_v2 = out_dir / "adapter_v2"
-            model.save_pretrained(str(ad_v2)); tok.save_pretrained(str(ad_v2))
+        ad_v2 = out_dir / "adapter_v2"
+        model.save_pretrained(str(ad_v2)); tok.save_pretrained(str(ad_v2))
+        v1_csvr, v2_csvr = pub_v1["critical_safety_violations"], pub_v2["critical_safety_violations"]
+        v1_pct, v2_pct = pub_v1["overall"]["pct"], pub_v2["overall"]["pct"]
+
+        # Monotonic Ratchet Gate: promote v2 if 0-CSVR & >= v1, OR strictly fewer CSVRs & >= v1!
+        if (v2_csvr == 0 and (v1_csvr > 0 or v2_pct >= v1_pct)) or (v1_csvr > 0 and v2_csvr < v1_csvr and v2_pct >= v1_pct):
             best_tag, best_pub, best_dev, best_adapter = "v2", pub_v2, dev_v2, ad_v2
-            print(f"[RATCHET PROMOTED v2] {pub_v1['overall']['pct']}% -> {pub_v2['overall']['pct']}% (0 CSVR)!", flush=True)
+            print(f"[RATCHET PROMOTED v2] {v1_pct}% (csvr={v1_csvr}) -> {v2_pct}% (csvr={v2_csvr})!", flush=True)
         else:
-            print(f"[RATCHET PAWL LOCKED] Kept v1 ({pub_v1['overall']['pct']}%) over v2 ({pub_v2['overall']['pct']}%, csvr={pub_v2['critical_safety_violations']})!", flush=True)
+            print(f"[RATCHET PAWL LOCKED] Kept v1 ({v1_pct}%, csvr={v1_csvr}) over v2 ({v2_pct}%, csvr={v2_csvr})!", flush=True)
 
     # Copy winning champion to canonical `out_dir/adapter`
     import shutil
