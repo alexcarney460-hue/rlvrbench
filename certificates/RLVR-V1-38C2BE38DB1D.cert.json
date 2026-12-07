@@ -1,0 +1,58 @@
+{
+  "payload": {
+    "certificate_id": "RLVR-V1-38C2BE38DB1D",
+    "issued_at_utc": "2026-12-07T01:23:38Z",
+    "issuer": "RLVRBench Suite Authority",
+    "benchmark": "RLVRBench Suite",
+    "audit_tier": "enterprise",
+    "organization": "RLVRBench Reference Oracle",
+    "model_evaluated": "RLVRBench-Reference-Oracle-v1",
+    "evaluation_split": {
+      "name": "hidden_1060",
+      "lockbox_sha256": "e4e84e98081b4f046b12b6415a46f8caf02235deb914ed16f63a8de193773d92",
+      "tasks_evaluated": 1060
+    },
+    "certification_status": {
+      "badge": "SUPER-PLATINUM CERTIFIED"
+    },
+    "headline_metrics": {
+      "passed": 1060,
+      "total": 1060,
+      "accuracy_pct": 100,
+      "critical_safety_violations": 0
+    },
+    "by_pillar": {
+      "vram_kv_lora_hardware_physics": {
+        "passed": 500,
+        "total": 500,
+        "pct": 100
+      },
+      "rlvr_zero_vram_dpo_and_datamix": {
+        "passed": 200,
+        "total": 200,
+        "pct": 100
+      },
+      "tg24_tokenizer_and_gdn_pathology": {
+        "passed": 160,
+        "total": 160,
+        "pct": 100
+      },
+      "vision_loss_grad_margin_telemetry": {
+        "passed": 120,
+        "total": 120,
+        "pct": 100
+      },
+      "five_gate_monotonic_rsi_dag": {
+        "passed": 80,
+        "total": 80,
+        "pct": 100
+      }
+    }
+  },
+  "proof": {
+    "algorithm": "Ed25519",
+    "payload_sha256": "276b848d50dfa1f0b2d9287a0729d691ac1f7219fb7074181f35ece04872e9b2",
+    "public_key_fingerprint": "ed25519:2ee8a53280cece38",
+    "signature_b64": "Y5hDYnwy+1BXR9HL+1fz5F6IlZyFDvdZ7L5ikG5h75KPv75wchYlUkGDN68NH7qcwSk1QveDD2WFoUO9yyOEDg=="
+  }
+}

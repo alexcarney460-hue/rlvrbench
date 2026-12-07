@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><title>RLVRBench Suite v1 — Commercial Audit Portal &amp; Leaderboard</title>
+<style>body{font-family:-apple-system,sans-serif;background:#f8fafc;color:#0f172a;max-width:1040px;margin:0 auto;padding:36px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}</style></head>
+<body>
+<div class="card"><div style="font-family:monospace;font-size:12px;color:#0f766e">RLVRBENCH SUITE · 2,000 FROZEN TASKS · ED25519 + X402 + STRIPE</div>
+<h1>RLVRBench Suite v1</h1><p>5-Module Deterministic Post-Training, Local AI Physics & Monotonic RSI Benchmark Suite: MLX/GB10/CUDA VRAM & MoE LoRA surgery, zero-VRAM DPO & anti-forgetting mix laws, TG-24/GDN pathology triage, 4-trace telemetry vision, and v_k -> v_{k+1} anti-collapse RSI.</p>
+<a href="/api/dev-download">Download Free 320-Task Apache-2.0 Dev Split ↓</a></div>
+<div id="skus" class="grid"></div>
+<script>fetch('/api/skus').then(r=>r.json()).then(d=>{document.getElementById('skus').innerHTML=Object.entries(d.skus).map(([k,v])=>`<div class="card"><div style="font-family:monospace;font-size:11px;color:#64748b">${k}</div><h3>${v.name}</h3><div style="font-size:26px;font-weight:700">$${v.price_usd.toLocaleString()}</div></div>`).join('');});</script>
+</body></html>

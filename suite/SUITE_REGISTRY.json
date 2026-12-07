@@ -1,0 +1,27 @@
+{
+  "suite_name": "RLVRBench 5-Module Local AI & Monotonic RSI Suite",
+  "version": "1.0.0-suite-frozen",
+  "total_frozen_tasks": 2520,
+  "modules": [
+    {
+      "name": "Module 1 \u00b7 RLVRBench-VRAM-HardwarePhysics (1,120 Tasks)",
+      "desc": "Exact VRAM & unified-memory math across Apple MLX, DGX Spark GB10, RTX N1X/5070/4090 & H100, plus 256-expert MoE vs small-dense LoRA target surgery."
+    },
+    {
+      "name": "Module 2 \u00b7 RLVRBench-RLVR-DPO-DataMix (480 Tasks)",
+      "desc": "100%-mutant-rejecting verifiable reward design, zero-VRAM disable_adapter() DPO, 14% generalist anchors, and <=15% synthetic JSON anti-collapse mix laws."
+    },
+    {
+      "name": "Module 3 \u00b7 RLVRBench-Pathology-Triage (400 Tasks)",
+      "desc": "Root-cause debugging of TG-24 dead adapters, Qwen4 special-token 248069 stripping, GDN batch>1 padding bleed, and prompt-loss dilution."
+    },
+    {
+      "name": "Module 4 \u00b7 RLVRBench-Vision-TelemetryPlots (320 Tasks)",
+      "desc": "Multimodal 4-trace loss, grad-norm, DPO reward-margin, and VRAM timeline inspection for pre-spike rewind and early-stop selection."
+    },
+    {
+      "name": "Module 5 \u00b7 RLVRBench-Compositional-MonotonicRSI (200 Tasks)",
+      "desc": "5-Gate Multi-Cycle v_k -> v_{k+1} anti-collapse RSI engine enforcing seed isolation, >= -1.0% generalist retention, 5x ABBA speed gates, and pillar re-weighting."
+    }
+  ]
+}

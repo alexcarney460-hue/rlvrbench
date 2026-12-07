@@ -1,0 +1,8 @@
+{
+  "project": "RLVRBench Suite",
+  "conveyor_stage": 2,
+  "priority_note": "RIGHT_BEHIND_DEADFALL",
+  "queue_status": "QUEUED_FOR_PERPETUAL_RSI",
+  "gpu_processes_started_now": 0,
+  "remote_vault": "spark-0e86:/home/alex/rlvrbench-archive"
+}
