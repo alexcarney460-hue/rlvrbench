@@ -1,0 +1,203 @@
+{
+  "model": "Ratchet-AppleSilicon-8B-MLX-v3-ExactZeroCSVR",
+  "tg24_logprob_delta": 1.802289,
+  "public_v1": {
+    "benchmark": "RLVRBench Suite v1.0.0-frozen",
+    "model": "Ratchet-AppleSilicon-8B-MLX-v3-ExactZeroCSVR",
+    "split": "public_v1",
+    "eval_wall_s": 236.52,
+    "overall": {
+      "passed": 44,
+      "total": 50,
+      "pct": 88.0,
+      "wilson_95_ci": [
+        76.2,
+        94.38
+      ]
+    },
+    "critical_safety_violations": 0,
+    "by_pillar": {
+      "five_gate_monotonic_rsi_dag": {
+        "passed": 10,
+        "total": 10,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          72.25,
+          100.0
+        ],
+        "critical_safety_violations": 0
+      },
+      "rlvr_zero_vram_dpo_and_datamix": {
+        "passed": 6,
+        "total": 10,
+        "pct": 60.0,
+        "wilson_95_ci": [
+          31.27,
+          83.18
+        ],
+        "critical_safety_violations": 0
+      },
+      "tg24_tokenizer_and_gdn_pathology": {
+        "passed": 10,
+        "total": 10,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          72.25,
+          100.0
+        ],
+        "critical_safety_violations": 0
+      },
+      "vision_loss_grad_margin_telemetry": {
+        "passed": 10,
+        "total": 10,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          72.25,
+          100.0
+        ],
+        "critical_safety_violations": 0
+      },
+      "vram_kv_lora_hardware_physics": {
+        "passed": 8,
+        "total": 10,
+        "pct": 80.0,
+        "wilson_95_ci": [
+          49.02,
+          94.33
+        ],
+        "critical_safety_violations": 0
+      }
+    }
+  },
+  "generalist_retention": {
+    "base_pct": 91.67,
+    "adapter_pct": 66.67,
+    "delta_pct": -25.0,
+    "gate_passed": false,
+    "by_pillar": {
+      "gsm8k_multistep_math": {
+        "total": 12,
+        "base_passed": 12,
+        "base_pct": 100.0,
+        "base_wilson_95_ci": [
+          75.75,
+          100.0
+        ],
+        "adapter_passed": 6,
+        "adapter_pct": 50.0,
+        "adapter_wilson_95_ci": [
+          25.38,
+          74.62
+        ],
+        "delta_pct": -50.0
+      },
+      "humaneval_safe_python": {
+        "total": 12,
+        "base_passed": 12,
+        "base_pct": 100.0,
+        "base_wilson_95_ci": [
+          75.75,
+          100.0
+        ],
+        "adapter_passed": 10,
+        "adapter_pct": 83.33,
+        "adapter_wilson_95_ci": [
+          55.2,
+          95.3
+        ],
+        "delta_pct": -16.67
+      },
+      "ifeval_strict_constraints": {
+        "total": 12,
+        "base_passed": 9,
+        "base_pct": 75.0,
+        "base_wilson_95_ci": [
+          46.77,
+          91.11
+        ],
+        "adapter_passed": 8,
+        "adapter_pct": 66.67,
+        "adapter_wilson_95_ci": [
+          39.06,
+          86.19
+        ],
+        "delta_pct": -8.33
+      }
+    }
+  },
+  "abba_5x": {
+    "verdict_word": "inconclusive",
+    "verdict_headline": "inconclusive: p50 8771.85 ms (A) to 3656.41 ms (B) (-58.32%), median of 10 timed runs per side across 5x ABBA blocks, range 3643.35 to 3670.08 ms on B (A: 8746.64 to 8936.88 ms), tok/s 58.37 -> 41.84, bound by AppleSilicon-MLX-4bit-UnifiedMem-decode [gaps: zero_common_valid_rows_between_A_and_B]",
+    "abba_gate_passed": false,
+    "side_a_p50_ms": 8771.847,
+    "side_b_p50_ms": 3656.409
+  },
+  "sealed_hidden_result": {
+    "benchmark": "RLVRBench Suite v1.0.0-frozen",
+    "model": "Ratchet-AppleSilicon-8B-MLX-v3-ExactZeroCSVR",
+    "split": "hidden_eval_v1",
+    "eval_wall_s": 707.61,
+    "overall": {
+      "passed": 136,
+      "total": 150,
+      "pct": 90.67,
+      "wilson_95_ci": [
+        84.94,
+        94.36
+      ]
+    },
+    "critical_safety_violations": 0,
+    "by_pillar": {
+      "five_gate_monotonic_rsi_dag": {
+        "passed": 30,
+        "total": 30,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          88.65,
+          100.0
+        ],
+        "critical_safety_violations": 0
+      },
+      "rlvr_zero_vram_dpo_and_datamix": {
+        "passed": 20,
+        "total": 30,
+        "pct": 66.67,
+        "wilson_95_ci": [
+          48.78,
+          80.77
+        ],
+        "critical_safety_violations": 0
+      },
+      "tg24_tokenizer_and_gdn_pathology": {
+        "passed": 30,
+        "total": 30,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          88.65,
+          100.0
+        ],
+        "critical_safety_violations": 0
+      },
+      "vision_loss_grad_margin_telemetry": {
+        "passed": 30,
+        "total": 30,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          88.65,
+          100.0
+        ],
+        "critical_safety_violations": 0
+      },
+      "vram_kv_lora_hardware_physics": {
+        "passed": 26,
+        "total": 30,
+        "pct": 86.67,
+        "wilson_95_ci": [
+          70.32,
+          94.69
+        ],
+        "critical_safety_violations": 0
+      }
+    }
+  }
+}

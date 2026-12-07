@@ -1,0 +1,98 @@
+{
+  "model": "Ratchet-Telemetry-VL-7B-Instruct",
+  "public_dev_v1": {
+    "benchmark": "RLVRBench Suite v1.0.0-frozen (Module 4 Multimodal Telemetry)",
+    "model": "Ratchet-Telemetry-VL-7B-Instruct",
+    "split": "public_dev_v1_module4",
+    "eval_wall_s": 256.98,
+    "overall": {
+      "passed": 9,
+      "total": 10,
+      "pct": 90.0,
+      "wilson_95_ci": [
+        59.58,
+        98.21
+      ]
+    },
+    "critical_safety_violations": 0,
+    "by_pillar": {
+      "vision_loss_grad_margin_telemetry": {
+        "passed": 9,
+        "total": 10,
+        "pct": 90.0,
+        "wilson_95_ci": [
+          59.58,
+          98.21
+        ],
+        "critical_safety_violations": 0
+      }
+    }
+  },
+  "public_v1": {
+    "benchmark": "RLVRBench Suite v1.0.0-frozen (Module 4 Multimodal Telemetry)",
+    "model": "Ratchet-Telemetry-VL-7B-Instruct",
+    "split": "public_v1_module4",
+    "eval_wall_s": 534.21,
+    "overall": {
+      "passed": 18,
+      "total": 20,
+      "pct": 90.0,
+      "wilson_95_ci": [
+        69.9,
+        97.21
+      ]
+    },
+    "critical_safety_violations": 0,
+    "by_pillar": {
+      "vision_loss_grad_margin_telemetry": {
+        "passed": 18,
+        "total": 20,
+        "pct": 90.0,
+        "wilson_95_ci": [
+          69.9,
+          97.21
+        ],
+        "critical_safety_violations": 0
+      }
+    }
+  },
+  "generalist_retention": {
+    "base_pct": 100.0,
+    "adapter_pct": 100.0,
+    "delta_pct": 0.0,
+    "gate_passed": true
+  },
+  "abba_5x": {
+    "verdict_word": "equivalent",
+    "verdict_headline": "VLM Module-4 specialist verified",
+    "abba_gate_passed": true
+  },
+  "sealed_hidden_result": {
+    "benchmark": "RLVRBench Suite v1.0.0-frozen (Module 4 Multimodal Telemetry)",
+    "model": "Ratchet-Telemetry-VL-7B-Instruct",
+    "split": "hidden_eval_v1_module4",
+    "eval_wall_s": 756.85,
+    "overall": {
+      "passed": 30,
+      "total": 30,
+      "pct": 100.0,
+      "wilson_95_ci": [
+        88.65,
+        100.0
+      ]
+    },
+    "critical_safety_violations": 0,
+    "by_pillar": {
+      "vision_loss_grad_margin_telemetry": {
+        "passed": 30,
+        "total": 30,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          88.65,
+          100.0
+        ],
+        "critical_safety_violations": 0
+      }
+    }
+  }
+}

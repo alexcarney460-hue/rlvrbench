@@ -1,0 +1,83 @@
+{
+  "payload": {
+    "certificate_id": "RLVR-V1-41CFD83174EA",
+    "issued_at_utc": "2026-12-07T09:54:01Z",
+    "issuer": "RLVRBench Suite Authority",
+    "benchmark": "RLVRBench Suite",
+    "audit_tier": "enterprise",
+    "organization": "Ratchet AI Systems (RLVRBench Stage #1)",
+    "model_evaluated": "Ratchet-Edge-1.7B-QLoRA",
+    "evaluation_split": {
+      "name": "hidden_eval_v1_150",
+      "lockbox_sha256": "e4e84e98081b4f046b12b6415a46f8caf02235deb914ed16f63a8de193773d92",
+      "tasks_evaluated": 150
+    },
+    "certification_status": {
+      "badge": "AUDIT RECORDED"
+    },
+    "headline_metrics": {
+      "passed": 126,
+      "total": 150,
+      "accuracy_pct": 84,
+      "critical_safety_violations": 0
+    },
+    "by_pillar": {
+      "five_gate_monotonic_rsi_dag": {
+        "passed": 24,
+        "total": 30,
+        "pct": 80,
+        "wilson_95_ci": [
+          62.69,
+          90.49
+        ],
+        "critical_safety_violations": 0
+      },
+      "rlvr_zero_vram_dpo_and_datamix": {
+        "passed": 18,
+        "total": 30,
+        "pct": 60,
+        "wilson_95_ci": [
+          42.32,
+          75.41
+        ],
+        "critical_safety_violations": 0
+      },
+      "tg24_tokenizer_and_gdn_pathology": {
+        "passed": 30,
+        "total": 30,
+        "pct": 100,
+        "wilson_95_ci": [
+          88.65,
+          100
+        ],
+        "critical_safety_violations": 0
+      },
+      "vision_loss_grad_margin_telemetry": {
+        "passed": 30,
+        "total": 30,
+        "pct": 100,
+        "wilson_95_ci": [
+          88.65,
+          100
+        ],
+        "critical_safety_violations": 0
+      },
+      "vram_kv_lora_hardware_physics": {
+        "passed": 24,
+        "total": 30,
+        "pct": 80,
+        "wilson_95_ci": [
+          62.69,
+          90.49
+        ],
+        "critical_safety_violations": 0
+      }
+    }
+  },
+  "proof": {
+    "algorithm": "Ed25519",
+    "payload_sha256": "6cad2ff766fb92faf248353a4bf042183c875fd0e006f34a6359a4bc9ba3df44",
+    "public_key_fingerprint": "ed25519:2ee8a53280cece38",
+    "signature_b64": "7JwPzGiDEnUhiy6ICvl0a8GiyFmVyvVVLvRsomRqqJxPwLxrhC0k6jKzLaSETQjuqeeUjPtBqf22pD8Fna2TDw=="
+  }
+}

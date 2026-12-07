@@ -1,0 +1,322 @@
+{
+  "schema": "RATCHET_ACCELERATION_PLAN_V1",
+  "accelerator": {
+    "stage_order": 1,
+    "brand": "Ratchet",
+    "meta_coach_model": "ratchet/trainer-35b-a3b",
+    "telemetry_vision_model": "ratchet/telemetry-vl-7b",
+    "oracle_benchmark": "RLVRBench Suite v1.0.0-suite-frozen"
+  },
+  "target_suite": {
+    "slug": "cmmcbench",
+    "suite_name": "CMMCBENCH 5-Module Suite",
+    "version": "1.1.0-suite-frozen",
+    "conveyor_stage_order": 5,
+    "workspace": "/Users/alexcarney/workspace/cmmc-itar-bench",
+    "total_frozen_tasks": 2520,
+    "module_count": 5,
+    "modules": [
+      {
+        "index": 1,
+        "module_id": "cmmcbench_export_overwatch",
+        "title": "Module 1 \u00b7 CMMCBench-ExportOverwatch",
+        "tasks_total": 1120,
+        "pillars": [
+          "cmmcbench_export_overwatch"
+        ]
+      },
+      {
+        "index": 2,
+        "module_id": "cmmcbench_gdt_cnc",
+        "title": "Module 2 \u00b7 CMMCBench-GDT-CNC",
+        "tasks_total": 480,
+        "pillars": [
+          "cmmcbench_gdt_cnc"
+        ]
+      },
+      {
+        "index": 3,
+        "module_id": "cmmcbench_as9102_dfars",
+        "title": "Module 3 \u00b7 CMMCBench-AS9102-DFARS",
+        "tasks_total": 400,
+        "pillars": [
+          "cmmcbench_as9102_dfars"
+        ]
+      },
+      {
+        "index": 4,
+        "module_id": "cmmcbench_vision_print_tamper",
+        "title": "Module 4 \u00b7 CMMCBench-Vision-PrintTamper",
+        "tasks_total": 320,
+        "pillars": [
+          "cmmcbench_vision_print_tamper"
+        ]
+      },
+      {
+        "index": 5,
+        "module_id": "cmmcbench_compositional_dag",
+        "title": "Module 5 \u00b7 CMMCBench-Compositional-AwardDAG",
+        "tasks_total": 200,
+        "pillars": [
+          "cmmcbench_compositional_dag"
+        ]
+      }
+    ],
+    "spark_vault": "spark-0e86:/home/alex/cmmcbench-archive",
+    "openrouter_flagship_model": "cmmcbench/itar-mfg-35b-a3b",
+    "openrouter_models_url": "https://cmmcbench-portal.vercel.app/v1/models"
+  },
+  "lockbox_and_seed_isolation": {
+    "gym_min_seed": 20600000,
+    "leaf_gate_gym_min_seed": 20600000,
+    "benchmark_seed_band": [
+      930000,
+      939999
+    ],
+    "cycle": 1,
+    "stress_seed_formula": "20600000 + 90000 + 1 * 197",
+    "stress_seed": 20690197,
+    "stress_seed_overlaps_eval_lockbox": false,
+    "hidden_eval_v1_accessed": false
+  },
+  "hardware_physics": {
+    "target_gpu_vram_gb": 80.0,
+    "safe_88pct_vram_ceiling_gb": 70.4,
+    "recommended_tier_for_target_gpu": {
+      "wave": 4,
+      "alias": "cmmcbench-core-35b-a3b",
+      "base_checkpoint": "Qwen4-35B-A3B-FP8",
+      "role": "3-LoRA flagship (Core+Specialist, Fintech/Underwriting, 5-Gate Compositional DAG)",
+      "backend": "cuda_peft_fp8_moe",
+      "precision_recipe": "FP8-E4M3 (shared-expert + GDN/Attn surgical LoRA)",
+      "lora_target_spec": ".*language_model.*\\.(q_proj|k_proj|v_proj|o_proj|in_proj_qkv|in_proj_z|out_proj|shared_expert\\.gate_proj|shared_expert\\.up_proj|shared_expert\\.down_proj)$",
+      "prepare_model_for_kbit_training": false,
+      "enable_input_require_grads": true,
+      "gradient_checkpointing": true,
+      "base_model_vram_gb": 36.75,
+      "device_88pct_safe_ceiling_gb": 70.4,
+      "rlvrbench_physics_oracle": {
+        "hardware_config_action": "LAUNCH_VERIFIED_LOCAL_TRAIN_CONFIG",
+        "estimated_peak_memory_gb": 51.05,
+        "fits_within_88pct_headroom": true,
+        "lora_and_quant_bug_free": true
+      },
+      "vram_savings_breakdown_gb": {
+        "disable_adapter_zero_vram_dpo_saved_gb": 36.75,
+        "skip_256_routed_moe_experts_saved_gb": 24.0,
+        "block_fp8_kbit_fp32_upcast_saved_gb": 31.24,
+        "total_vram_saved_vs_naive_dpo_gb": 91.99
+      },
+      "capability_rank": 37.0
+    },
+    "all_suite_tiers": [
+      {
+        "wave": 1,
+        "alias": "cmmcbench-edge-4b-qlora",
+        "base_checkpoint": "Qwen/Qwen3-4B",
+        "role": "<50ms 5-module router & BEC prefilter",
+        "backend": "cuda_qlora_nf4",
+        "precision_recipe": "4-bit NF4 QLoRA (full MLP + Attn)",
+        "lora_target_spec": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ],
+        "prepare_model_for_kbit_training": false,
+        "enable_input_require_grads": true,
+        "gradient_checkpointing": true,
+        "base_model_vram_gb": 2.32,
+        "device_88pct_safe_ceiling_gb": 70.4,
+        "rlvrbench_physics_oracle": {
+          "hardware_config_action": "LAUNCH_VERIFIED_LOCAL_TRAIN_CONFIG",
+          "estimated_peak_memory_gb": 6.02,
+          "fits_within_88pct_headroom": true,
+          "lora_and_quant_bug_free": true
+        },
+        "vram_savings_breakdown_gb": {
+          "disable_adapter_zero_vram_dpo_saved_gb": 2.32,
+          "skip_256_routed_moe_experts_saved_gb": 0.0,
+          "block_fp8_kbit_fp32_upcast_saved_gb": 0.0,
+          "total_vram_saved_vs_naive_dpo_gb": 2.32
+        },
+        "capability_rank": 4.0
+      },
+      {
+        "wave": 2,
+        "alias": "cmmcbench-edge-8b-mlx",
+        "base_checkpoint": "mlx-community/Qwen3-8B-4bit",
+        "role": "Apple Silicon local appliance & overwatch",
+        "backend": "mlx_lora_4bit",
+        "precision_recipe": "Apple Silicon MLX 4-bit LoRA (mask_prompt=true)",
+        "lora_target_spec": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ],
+        "prepare_model_for_kbit_training": false,
+        "enable_input_require_grads": true,
+        "gradient_checkpointing": true,
+        "base_model_vram_gb": 4.48,
+        "device_88pct_safe_ceiling_gb": 70.4,
+        "rlvrbench_physics_oracle": {
+          "hardware_config_action": "LAUNCH_VERIFIED_LOCAL_TRAIN_CONFIG",
+          "estimated_peak_memory_gb": 9.88,
+          "fits_within_88pct_headroom": true,
+          "lora_and_quant_bug_free": true
+        },
+        "vram_savings_breakdown_gb": {
+          "disable_adapter_zero_vram_dpo_saved_gb": 4.48,
+          "skip_256_routed_moe_experts_saved_gb": 0.0,
+          "block_fp8_kbit_fp32_upcast_saved_gb": 0.0,
+          "total_vram_saved_vs_naive_dpo_gb": 4.48
+        },
+        "capability_rank": 8.0
+      },
+      {
+        "wave": 3,
+        "alias": "cmmcbench-vision-7b",
+        "base_checkpoint": "Qwen/Qwen2.5-VL-7B-Instruct",
+        "role": "Module 4 (cmmcbench_vision_print_tamper) multimodal scan & BEC specialist",
+        "backend": "cuda_qlora_nf4_vl",
+        "precision_recipe": "4-bit NF4 Multimodal QLoRA",
+        "lora_target_spec": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ],
+        "prepare_model_for_kbit_training": false,
+        "enable_input_require_grads": true,
+        "gradient_checkpointing": true,
+        "base_model_vram_gb": 4.41,
+        "device_88pct_safe_ceiling_gb": 70.4,
+        "rlvrbench_physics_oracle": {
+          "hardware_config_action": "LAUNCH_VERIFIED_LOCAL_TRAIN_CONFIG",
+          "estimated_peak_memory_gb": 10.41,
+          "fits_within_88pct_headroom": true,
+          "lora_and_quant_bug_free": true
+        },
+        "vram_savings_breakdown_gb": {
+          "disable_adapter_zero_vram_dpo_saved_gb": 4.41,
+          "skip_256_routed_moe_experts_saved_gb": 0.0,
+          "block_fp8_kbit_fp32_upcast_saved_gb": 0.0,
+          "total_vram_saved_vs_naive_dpo_gb": 4.41
+        },
+        "capability_rank": 7.6
+      },
+      {
+        "wave": 4,
+        "alias": "cmmcbench-core-35b-a3b",
+        "base_checkpoint": "Qwen4-35B-A3B-FP8",
+        "role": "3-LoRA flagship (Core+Specialist, Fintech/Underwriting, 5-Gate Compositional DAG)",
+        "backend": "cuda_peft_fp8_moe",
+        "precision_recipe": "FP8-E4M3 (shared-expert + GDN/Attn surgical LoRA)",
+        "lora_target_spec": ".*language_model.*\\.(q_proj|k_proj|v_proj|o_proj|in_proj_qkv|in_proj_z|out_proj|shared_expert\\.gate_proj|shared_expert\\.up_proj|shared_expert\\.down_proj)$",
+        "prepare_model_for_kbit_training": false,
+        "enable_input_require_grads": true,
+        "gradient_checkpointing": true,
+        "base_model_vram_gb": 36.75,
+        "device_88pct_safe_ceiling_gb": 70.4,
+        "rlvrbench_physics_oracle": {
+          "hardware_config_action": "LAUNCH_VERIFIED_LOCAL_TRAIN_CONFIG",
+          "estimated_peak_memory_gb": 51.05,
+          "fits_within_88pct_headroom": true,
+          "lora_and_quant_bug_free": true
+        },
+        "vram_savings_breakdown_gb": {
+          "disable_adapter_zero_vram_dpo_saved_gb": 36.75,
+          "skip_256_routed_moe_experts_saved_gb": 24.0,
+          "block_fp8_kbit_fp32_upcast_saved_gb": 31.24,
+          "total_vram_saved_vs_naive_dpo_gb": 91.99
+        },
+        "capability_rank": 37.0
+      }
+    ]
+  },
+  "datamix_and_zero_vram_dpo": {
+    "domain_sft_rows": 13680,
+    "vault_dpo_pairs": 12000,
+    "generalist_anchor_ratio": 0.14,
+    "required_14pct_generalist_anchors": 1915,
+    "synthetic_json_pct": 0.0,
+    "max_synthetic_json_pct": 15.0,
+    "preserve_empty_think_router_rows": true,
+    "dpo_reference_strategy": "with torch.no_grad(), model.disable_adapter():",
+    "disable_adapter_vram_saved_vs_duplicate_ref_gb": 36.75,
+    "sft_lr": 6e-05,
+    "dpo_lr": 8e-06,
+    "dpo_beta": 2.0,
+    "rlvrbench_datamix_oracle": {
+      "recipe_audit_action": "APPROVE_RLVR_SFT_DPO_RECIPE",
+      "required_14pct_generalist_anchors": 1915,
+      "disable_adapter_vram_saved_gb": 0.0,
+      "anti_forgetting_compliant": true
+    }
+  },
+  "pathology_guards": {
+    "tg24_min_logprob_delta": 0.001,
+    "decode_skip_special_tokens": false,
+    "preserved_qwen4_closing_think_token_id": 248069,
+    "is_gdn_hybrid_arch": true,
+    "eval_batch_size": 1,
+    "assistant_completion_only_loss_mask": true,
+    "rlvrbench_pathology_oracle": {
+      "pathology_triage_action": "CERTIFY_CLEAN_TRAINING_AND_EVAL_HARNESS",
+      "root_cause_code": "NONE",
+      "tg24_adapter_alive": true,
+      "harness_safe_to_score": true
+    },
+    "telemetry_4trace_rewind_policy": {
+      "NONE_MONOTONIC_CONVERGENCE": "PROMOTE_FINAL_CONVERGED_CHECKPOINT",
+      "GRAD_NORM_SPIKE_EXPLOSION": "REWIND_TO_PRE_SPIKE_STEP_AND_LOWER_LR",
+      "DPO_MARGIN_COLLAPSE_OVERBETA": "REWIND_TO_PRE_SPIKE_STEP_AND_LOWER_LR",
+      "CYCLE2_OVERFIT_VAL_DIVERGENCE": "EARLY_STOP_AT_VAL_MINIMUM_AND_ADD_ANCHORS"
+    }
+  },
+  "monotonic_rsi_5gate_plan": {
+    "mode": "COLD_START_CYCLE1_PREFLIGHT_SYNTHESIS",
+    "zero_error_early_stop": false,
+    "pillar_weight_law": "0.35 if err_rate <= 0.02 else round(1.0 + 3.0 * err_rate, 3)",
+    "weakest_pillar": "cmmcbench_compositional_dag",
+    "weakest_pillar_error_rate": 0.0,
+    "pillar_weights": {
+      "generalist_anchor": 1.0,
+      "cmmcbench_export_overwatch": 1.35,
+      "cmmcbench_gdt_cnc": 1.0,
+      "cmmcbench_as9102_dfars": 1.0,
+      "cmmcbench_vision_print_tamper": 1.35,
+      "cmmcbench_compositional_dag": 1.75
+    },
+    "eval_input_summary": null,
+    "rlvrbench_5gate_oracle": {
+      "rsi_gate_decision": "PROMOTE_CHALLENGER_AND_SIGN_ED25519",
+      "promote_challenger": true,
+      "resulting_champion_score_pct": 100.0,
+      "next_cycle_weak_pillar_weight": 0.35
+    },
+    "promotion_gates": {
+      "max_critical_safety_violations": 0,
+      "min_generalist_delta_pct": -1.0,
+      "min_interleaved_abba_runs": 5,
+      "target_certification_badge": "SUPER-PLATINUM CERTIFIED"
+    }
+  },
+  "cli_hyper_recipe": {
+    "gym_stress_trajectory_cmd": "python3 /Users/alexcarney/workspace/cmmc-itar-bench/cmmcgym/generate_trajectories.py --seed 20690197 --count 3000 --out-sft /home/alex/cmmcbench-archive/runs/cmmcbench_ratchet_c1/stress_sft_20690197.jsonl --out-dpo /home/alex/cmmcbench-archive/runs/cmmcbench_ratchet_c1/stress_dpo_20690197.jsonl",
+    "primary_gpu_train_cmd": "RATCHET_PILLAR_WEIGHTS='{\"cmmcbench_as9102_dfars\": 1.0, \"cmmcbench_compositional_dag\": 1.75, \"cmmcbench_export_overwatch\": 1.35, \"cmmcbench_gdt_cnc\": 1.0, \"cmmcbench_vision_print_tamper\": 1.35, \"generalist_anchor\": 1.0}' python3 /Users/alexcarney/workspace/rlvr-autorsi-bench/runner/run_ratchet_recursive_train.py --model-dir Qwen4-35B-A3B-FP8 --model-name cmmcbench-core-35b-a3b-c1 --out-dir /home/alex/cmmcbench-archive/runs/cmmcbench_ratchet_c1/cmmcbench-core-35b-a3b --max-gpu-mem 68GiB --steps 420 --dpo-steps 60 --lr 6.00e-05 --dpo-lr 8.00e-06 --dpo-beta 2.0",
+    "apple_silicon_mlx_cmd": "RATCHET_PILLAR_WEIGHTS='{\"cmmcbench_as9102_dfars\": 1.0, \"cmmcbench_compositional_dag\": 1.75, \"cmmcbench_export_overwatch\": 1.35, \"cmmcbench_gdt_cnc\": 1.0, \"cmmcbench_vision_print_tamper\": 1.35, \"generalist_anchor\": 1.0}' python3 /Users/alexcarney/workspace/rlvr-autorsi-bench/runner/run_ratchet_mlx_recursive.py --model mlx-community/Qwen3-8B-4bit --model-name cmmcbench-edge-8b-mlx-c1 --out-dir /home/alex/cmmcbench-archive/runs/cmmcbench_ratchet_c1/cmmcbench-edge-8b-mlx --iters 300 --lr 4.5e-05",
+    "gdn_safe_eval_cmd": "RATCHET_EVAL_BATCH_SIZE=1 RATCHET_SKIP_SPECIAL_TOKENS=0 python3 /Users/alexcarney/workspace/cmmc-itar-bench/runner/eval_harness.py run --backend openai_compat --bench-file /Users/alexcarney/workspace/cmmc-itar-bench/public_v1/cmmcbench_as9102_dfars.jsonl --split public_v1 --base-url http://127.0.0.1:8000/v1 --model cmmcbench-core-35b-a3b --out /home/alex/cmmcbench-archive/runs/cmmcbench_ratchet_c1/eval_c1_pub.json",
+    "ed25519_certify_and_cutover_cmd": "python3 /Users/alexcarney/workspace/cmmc-itar-bench/runner/certify.py sign --result /home/alex/cmmcbench-archive/runs/cmmcbench_ratchet_c1/eval_c1_pub.json --split public_v1 && python3 /Users/alexcarney/workspace/cmmc-itar-bench/runner/publish_on_openrouter_accept.py --cert /Users/alexcarney/workspace/cmmc-itar-bench/certificates/<CHAMPION.cert.json> --deploy-live"
+  }
+}

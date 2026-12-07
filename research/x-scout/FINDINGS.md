@@ -1,0 +1,121 @@
+
+## 2026-12-06 22:25 PST (cycle 1, login 340ee01e): 7 new (3 high, 4 medium)
+- **HIGH** [Topic 1] (2026-12-02): What Standard Evaluation Misses in Small-Model RLVR: Evidence from 30 Countdown Training Runs
+  - URL: https://arxiv.org/abs/2612.04560
+  - What: Across 30 Qwen2.5-1.5B runs using PPO, GRPO, or DAPO-style clipping, seven developed late entropy spikes with degenerate training samples. Strict GSM8K scores improved largely through formatting, and 22 checkpoints had lower MATH-500 pass@64 coverage than every sampled base-model run.
+  - Why: Prompt robustness, flexible correctness, and repeated-sampling coverage can catch regressions that a single validation score would miss before the next RSI cycle.
+  - Multi-Lever Combo: Keep the 14% generalist anchors and replay 64 held-out prompts against one parent and one candidate on an H100, scoring strict format, flexible correctness, pass@8, and response length under both training and neutral prompts.
+- **MEDIUM** [Topic 1] (2026-12-04): Qwen4-35B-A3B on vLLM: Day-0 Support
+  - URL: https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b
+  - What: On GB200, batch-invariant vLLM rollouts and Megatron-LM training matched all 682,536 token log probabilities across 10 DAPO steps. The configuration retained NVFP4 KV, FP8 indexing, and three-token MTP at 92.7% of the standard rollout throughput.
+  - Why: Token-level parity gives a direct way to isolate rollout and trainer numerical drift before attributing unstable updates to the policy objective.
+  - Multi-Lever Combo: Use the same parity check with disable_adapter() DPO on one H100 by comparing frozen-reference log probabilities for 16 fixed preference pairs across batch sizes and recording peak allocated VRAM.
+- **HIGH** [Topic 2] (2026-12-04): Qwen/Qwen4-35B-A3B
+  - URL: https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B
+  - What: The official GB10 recipe uses FP8 weights and FP8 KV for SM121 with a 0.75 GPU-memory-utilization setting. The FP8 recipe lists 39.7 GB of GPU-resident weights and a separate 20.5 GB host-side n-gram table, both of which draw from unified memory on GB10.
+  - Why: The recipe gives GB10 rollout workers a concrete starting point for sizing context and concurrency against total unified memory.
+  - Multi-Lever Combo: Serve the integer place-value decomposition set on one GB10 with MTP off and on at 8K context, recording verifier pass rate, rollout tokens per second, and peak unified memory.
+- **MEDIUM** [Topic 2] (2026-12-03): Qwen4-35B-A3B-NVFP4
+  - URL: https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4
+  - What: RadixArk released a Model Optimizer checkpoint using experts-only NVFP4 W4A4 and FP8 n-gram embeddings. The selective quantization targets routed experts while preserving higher precision in the remaining core layers.
+  - Why: A smaller rollout checkpoint may leave more room for concurrent sampling if verifier accuracy and group reward variance hold up.
+  - Multi-Lever Combo: Compare the NVFP4 and official FP8 checkpoints on one Blackwell GPU using a 64-prompt slice with 14% generalist anchors, then check peak memory and reward variance within each prompt group.
+- **HIGH** [Topic 3] (2026-12-05): mlx-serve v26.12.2 — Faster Qwen4
+  - URL: https://github.com/ddalcu/mlx-serve/releases
+  - What: The release moves Qwen4 prompt processing and draft verification onto NAX kernels on M5 and caps draft attention to the most recent 8K tokens beyond 128K context. It also fixes prompt-cache reuse across LoRA scales.
+  - Why: Faster draft verification can reduce local rollout time, and the cache fix matters when comparing adapter scales against a shared prompt prefix.
+  - Multi-Lever Combo: Replay 32 integer place-value prompts on one Apple GPU with native MTP off and on, checking greedy-token agreement, verifier pass rate, decode throughput, and peak unified memory.
+- **MEDIUM** [Topic 4] (2026-12-04): Looped Qwen4-35B-A3B
+  - URL: https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B
+  - What: The overlay repeats 16 middle layers at T=2 or T=3 within the token forward pass, with frozen base weights and zero LoRA weights in the audited checkpoint. The December 6 audit reports a five-seed coding gain of 2.27 percentage points with a 95% confidence interval from −3.18 to +8.18, substantially below the initial single-seed result.
+  - Why: The overlay enables a fixed-token depth sweep, while the multi-seed result leaves its quality benefit uncertain.
+  - Multi-Lever Combo: Compare T=1, T=2, and T=3 on one Apple GPU using 32 held-out integer place-value prompts at identical output caps, measuring verified accuracy, emitted tokens, and latency.
+- **MEDIUM** [Topic 5] (2026-12-03): Tuning the Tuner: The Hyper-Hyperparameter Sensitivity of AutoRL
+  - URL: https://arxiv.org/abs/2612.05591
+  - What: SMAC3 with Hyperband was less sensitive to its outer-loop settings than PPO was to its own hyperparameters, but incurred substantial compute cost. Its tuned performance fell short of the best of 64 random PPO configurations on a per-environment basis.
+  - Why: The PPO result makes a compute-matched random-search baseline important when testing whether automated tuning saves GPU time on domain LoRA runs.
+  - Multi-Lever Combo: Keep 14% generalist anchors and compare successive halving with seeded random search on one H100 using the same eight short 1.7B LoRA trial configurations and equal GPU time.
+
+## 2026-12-07 00:28 PST (cycle 2, login 340ee01e): 9 new (3 high, 6 medium)
+- **HIGH** [Topic 1] (2026-12-07): Critical Batch Size for LLM Policy Optimization
+  - URL: https://arxiv.org/abs/2612.07110
+  - What: The authors separate on-policy GRPO gradient noise into between-prompt and within-prompt components. In their Qwen2.5-Math-1.5B experiments, increasing prompt count sustained efficient batch scaling much further than increasing rollouts per prompt.
+  - Why: A fixed rollout budget may buy more learning when it covers more distinct problems, provided enough completions per problem yield informative reward groups.
+  - Multi-Lever Combo: Run 16 prompts × 8 rollouts versus 32 × 4 on one GPU with the same integer place-value curriculum and generated-token budget, then compare mixed-reward group rate, exact-answer accuracy, and entropy.
+- **HIGH** [Topic 2] (2026-12-05): Qwen 4 35B-A3B on One DGX Spark: FP8 and NVFP4 on vLLM, SGLang and TensorFold + DFlash2
+  - URL: https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/blob/main/README.md
+  - What: The December 5 update adds TensorFold profiles that quantize the output head alone or combine it with MXFP8 hyper-connection weights. The faster profile measured 78.2 tok/s at one stream and 166.4 aggregate at four, while the head-only profile scored 240/400 on one-shot arithmetic versus 237/400 for stock.
+  - Why: The same-GB10 comparison gives a concrete way to test whether faster serving preserves the arithmetic reward signal before using it for training rollouts.
+  - Multi-Lever Combo: On one GB10, serve 64 fixed integer place-value prompts with the stock and head-only profiles and compare verifier outcomes, output length, and verified completions per second.
+- **HIGH** [Topic 3] (2026-12-05): fix(qwen4): support affine4/affine8 KV cache quantization on QSA layers
+  - URL: https://github.com/jundot/omlx/pull/6015
+  - What: The patch makes affine4 and affine8 apply to Qwen4's sparse-attention KV cache while keeping the indexer in floating point. On the author's 128 GB M5 Max at 32K context, affine4 cut live QSA KV plus index memory by 57.4% and reduced peak process allocation from 24.31 to 23.71 GiB.
+  - Why: Measuring both live cache bytes and whole-process peak shows how much additional rollout context the patch can actually buy on a given Mac.
+  - Multi-Lever Combo: Replay the same long-prefix integer place-value prompts on one Apple GPU with BF16 and affine4 KV, checking exact answers, peak memory, and MTP acceptance before increasing context.
+- **MEDIUM** [Topic 1] (2026-12-07): PaRe: Pareto Frontier Snapshot-Based Resampling for Efficient Agent RL
+  - URL: https://arxiv.org/abs/2612.07066
+  - What: PaRe uses entropy-weighted criterion residuals to select intermediate states and resamples continuations from those states. In the authors' Qwen3-4B agent experiment, it improved Average@3 and Best-of-3 over GRPO after 100 updates while using 12.5% fewer training tokens.
+  - Why: Resampling from informative intermediate states could put more of the verifier budget on decisions that determine whether a trajectory succeeds.
+  - Multi-Lever Combo: Use a verified place-value subtotal as a branch point and compare uniform full rollouts with frontier-selected continuations on 32 problems at matched generated-token cost on one GPU.
+- **MEDIUM** [Topic 2] (2026-12-07): Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving
+  - URL: https://arxiv.org/abs/2612.07603
+  - What: StateTier keeps the recurrent state being updated in FP32 and stores idle snapshots as on-demand INT8 checkpoints in a shared memory pool. The authors report preserved FP32 accuracy on their evaluated hybrid models and up to 2.2× the throughput of the best exact SGLang configuration they tested.
+  - Why: Compressing cached snapshots could increase rollout concurrency while avoiding the repeated rounding of an actively updated recurrent state.
+  - Multi-Lever Combo: On one GPU with a small hybrid checkpoint, branch twice from a shared place-value prefix and compare FP32 and INT8 snapshots for restore-time logit drift and verifier parity.
+- **MEDIUM** [Topic 4] (2026-12-07): When Continuous Latent Reasoning Fails: A Controlled Study of Representation Collapse
+  - URL: https://arxiv.org/abs/2612.06444
+  - What: On synthetic arithmetic with GPT-2 124M, per-latent supervision retained about 99% four-step accuracy in the compression setup and ran up to 3.2× faster than tokenized chain of thought. Learned-projection recurrence could collapse to pause-token performance, and batch statistics detected some unused latent channels.
+  - Why: Latent ablations can reveal whether additional internal computation contributes to the answer when the emitted token budget is fixed.
+  - Multi-Lever Combo: On one GPU, run 64 place-value problems through the middle-layer loop at T=1, 2, and 3 with a fixed output budget, then ablate the second-pass state and compare accuracy and activation variance.
+- **MEDIUM** [Topic 4] (2026-12-07): MOST: Model Merging via Orthogonal Space Transformation
+  - URL: https://arxiv.org/abs/2612.07596
+  - What: MOST learns an orthogonal transformation that reduces coordinate-wise overlap between task updates, then sparsifies and merges in that space. The authors report better aggregate benchmark performance than the merge baselines they tested.
+  - Why: Reducing interference during a merge could preserve domain gains while limiting regression on generalist tasks.
+  - Multi-Lever Combo: Merge two same-base Qwen3 LoRAs, including one trained with 14% generalist anchors, then compare MOST with an equal-weight delta soup on one GPU using a held-out domain and generalist slice.
+- **MEDIUM** [Topic 5] (2026-12-07): GaNsZO: Gauss-Newton Step-sized Zeroth-Order Optimization for Memory-Efficient LLM Fine-Tuning
+  - URL: https://arxiv.org/abs/2612.07143
+  - What: GaNsZO estimates directional curvature from forward passes and uses it to adapt the step size without storing a diagonal Hessian estimate. On OPT and Llama, the authors report up to 43% lower memory use and up to 6× end-to-end speedup against HiZOO in selected settings.
+  - Why: Forward-only adaptive steps could make domain adaptation practical on tighter memory budgets if held-out quality improves quickly enough per forward pass.
+  - Multi-Lever Combo: On one L4, compare GaNsZO with AdamW on a Qwen3 1.7B LoRA using the same 14% generalist anchors and record peak memory, held-out domain loss, and anchor accuracy at matched elapsed compute time.
+- **MEDIUM** [Topic 5] (2026-12-04): HyperInfraRSI: Evidence-Guided Optimization of Distributed Model Training
+  - URL: https://arxiv.org/abs/2612.05885
+  - What: HyperInfraRSI uses training traces to propose code or configuration changes, verifies the executed path and numerical behavior, and times full optimizer updates at fixed work. The authors report an 8.04% supervised-throughput gain from fixing input prefetch on Qwen2.5-VL-3B.
+  - Why: Timing complete updates under fixed work helps an automated tuner distinguish a genuine training speedup from a change in the workload.
+  - Multi-Lever Combo: Hold the 14% generalist mix and token order fixed on one GPU and let a controller compare two prefetch settings, accepting a change only if update time falls and domain and anchor losses agree within tolerance.
+
+## 2026-12-07 06:30 PST (cycle 3, login 340ee01e): 7 new (3 high, 4 medium)
+- **HIGH** [Topic 1] (2026-12-07): Minimalist Recursive Self-Improvement: Autonomous Strategy Evolution and Its Stability Limits
+  - URL: https://arxiv.org/abs/2612.07676
+  - What: MinRSI trains Qwen2.5-Math-1.5B with binary answer verification, rank-32 LoRA, and Dr. GRPO, surpassing its scaffolded self-training baseline after 15 generations in under 30 A100-hours per text-only lineage. Uniform sampling sustained learning, while an extended tool-enabled lineage eventually lost accuracy even as tool use rose.
+  - Why: The results give a small-model baseline for testing whether held-out accuracy survives successive verified updates.
+  - Multi-Lever Combo: On one A100, compare two short uniform-sampling cycles with and without 14% generalist anchors and score held-out integer exact match, generalist accuracy, and output entropy after each cycle.
+- **MEDIUM** [Topic 1] (2026-12-07): Distillation Without Completion: Decoupling On-Policy Distillation from Full Vocabularies and Full Rollouts
+  - URL: https://arxiv.org/abs/2612.07748
+  - What: The method computes forward KL over student-sampled token candidates and starts teacher supervision on fixed-length rollout windows. On one H100, the authors report 29.1% higher supervised-token throughput, a 1.61× shorter math distillation run, and a six-benchmark average increase from 53.41% to 55.02%.
+  - Why: Prefix supervision could reduce teacher and rollout costs when distilling long reasoning traces between RLVR cycles.
+  - Multi-Lever Combo: On one H100, compare full-rollout distillation with fixed windows aligned to integer place-value steps over 50 updates, measuring verified accuracy and supervised tokens per GPU-second.
+- **HIGH** [Topic 2] (2026-12-07): Qwen4 Optims + GGUF Training
+  - URL: https://github.com/unslothai/unsloth/releases/tag/v0.1.930-beta
+  - What: The beta adds direct Qwen4 GGUF LoRA training and reports up to 12% less time per step on NVIDIA GPUs at sequence lengths up to 2,048 tokens. It exposes FP8 LoRA, FP8, NVFP4, and MXFP4 training options on supported GPUs, with no GB10-specific training measurement in the release notes.
+  - Why: The release gives a concrete route to compare low-bit training memory and speed before committing to a Qwen4 adapter recipe.
+  - Multi-Lever Combo: On one GB10, run one preference batch with the current baseline and one with the beta's supported low-bit path, checking `disable_adapter()` reference logprobs, preference loss, and peak memory.
+- **MEDIUM** [Topic 2] (2026-12-04): SGLang v1.0.0
+  - URL: https://github.com/sgl-project/sglang/releases/tag/v1.0.0
+  - What: The release reports 5.6× higher output throughput for pipeline-parallel multi-LoRA serving on Llama 3.1 70B across two H200s. The measurement is specific to that model and topology.
+  - Why: Higher mixed-adapter throughput could reduce the wall-clock cost of evaluating successive training checkpoints on a shared serving fleet.
+  - Multi-Lever Combo: Replay 32 mixed requests across two successive adapters trained with 14% generalist anchors on a two-H100 Qwen serving setup, checking adapter-specific outputs and aggregate throughput against the current version.
+- **HIGH** [Topic 3] (2026-12-07): oMLX v0.8.6rc1 adds DFlash2 for Qwen4-35B-A3B
+  - URL: https://github.com/jundot/omlx/releases
+  - What: The release candidate adds DFlash2 drafting for Qwen4-35B-A3B-oQ4e and reports aggregate decode rising from 245.7 to 354.4 tok/s for two requests on M3 Ultra versus Lightning MTP in v0.8.5. At 16K prompt length, the two-request M3 Ultra comparison rose from 164.2 to 231.2 tok/s.
+  - Why: Faster low-concurrency decoding could shorten local teacher rollouts and checkpoint evaluations on Apple Silicon.
+  - Multi-Lever Combo: On one Apple GPU, replay two fixed integer place-value prompts with Lightning MTP and DFlash2, comparing greedy token parity, decode throughput, and peak unified memory.
+- **MEDIUM** [Topic 4] (2026-12-07): Did Looping Qwen 4 Actually Work? What Held Up (and What Didn’t) When We Re-Tested Properly
+  - URL: https://blog.tiltastech.com/projects/looped-qwen4-controlled-reanalysis/
+  - What: The controlled rerun put three-pass Qwen4 at 82.6% overall versus 82.0% for stock, with p = 0.80 after adding matched wrap-up prompts and multiple math and coding seeds. Structured planning and bug repair used about 46–49% fewer thinking tokens, while open-ended math and competition coding took about 1.8× longer.
+  - Why: The rerun makes verified accuracy per second a more informative promotion metric for recurrent depth than thinking-token count alone.
+  - Multi-Lever Combo: On one H100, compare T=1, T=2, and T=3 on 32 held-out integer place-value problems with an identical token cap and wrap-up rule, recording exact match, wall time, and peak KV memory.
+- **MEDIUM** [Topic 5] (2026-12-07): LIMBO: LLM-Guided Interpretable Mechanism-Calibrated Bayesian Optimization
+  - URL: https://arxiv.org/abs/2612.06880
+  - What: LIMBO encodes LLM-proposed relationships as basis functions in a Bayesian optimizer and fits a residual Gaussian process to correct them with observed trials. The paper reports gains on hyperparameter optimization benchmarks, with downstream LoRA tuning and visual training-curve diagnosis left untested.
+  - Why: The method could reduce short-run fine-tuning trials if domain-specific hypotheses improve configuration selection under a fixed GPU budget.
+  - Multi-Lever Combo: On one GPU, compare LIMBO and standard Bayesian optimization over four short Qwen3-1.7B LoRA trials per arm, holding 14% generalist anchors fixed and ranking configurations by domain accuracy subject to a generalist retention floor.

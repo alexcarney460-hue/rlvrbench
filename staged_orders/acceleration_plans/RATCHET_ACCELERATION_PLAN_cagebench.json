@@ -1,0 +1,322 @@
+{
+  "schema": "RATCHET_ACCELERATION_PLAN_V1",
+  "accelerator": {
+    "stage_order": 1,
+    "brand": "Ratchet",
+    "meta_coach_model": "ratchet/trainer-35b-a3b",
+    "telemetry_vision_model": "ratchet/telemetry-vl-7b",
+    "oracle_benchmark": "RLVRBench Suite v1.0.0-suite-frozen"
+  },
+  "target_suite": {
+    "slug": "cagebench",
+    "suite_name": "CageBench 5-Module Casino & Gaming Compliance Suite",
+    "version": "1.0.0-suite-frozen",
+    "conveyor_stage_order": 9,
+    "workspace": "/Users/alexcarney/workspace/cage-casino-bench",
+    "total_frozen_tasks": 2520,
+    "module_count": 5,
+    "modules": [
+      {
+        "index": 1,
+        "module_id": "cagebench_title31_aml",
+        "title": "Module 1 \u00b7 CageBench-Title31-AML (1,120 Tasks)",
+        "tasks_total": null,
+        "pillars": [
+          "cagebench_title31_aml"
+        ]
+      },
+      {
+        "index": 2,
+        "module_id": "cagebench_mics_slot_w2g",
+        "title": "Module 2 \u00b7 CageBench-MICS-SlotW2G (480 Tasks)",
+        "tasks_total": null,
+        "pillars": [
+          "cagebench_mics_slot_w2g"
+        ]
+      },
+      {
+        "index": 3,
+        "module_id": "cagebench_sportsbook_marker",
+        "title": "Module 3 \u00b7 CageBench-Sportsbook-MarkerFintech (400 Tasks)",
+        "tasks_total": null,
+        "pillars": [
+          "cagebench_sportsbook_marker"
+        ]
+      },
+      {
+        "index": 4,
+        "module_id": "cagebench_vision_surveillance",
+        "title": "Module 4 \u00b7 CageBench-Vision-CageSurveillance (320 Tasks)",
+        "tasks_total": null,
+        "pillars": [
+          "cagebench_vision_surveillance"
+        ]
+      },
+      {
+        "index": 5,
+        "module_id": "cagebench_compositional_dag",
+        "title": "Module 5 \u00b7 CageBench-Compositional-PatronDAG (200 Tasks)",
+        "tasks_total": null,
+        "pillars": [
+          "cagebench_compositional_dag"
+        ]
+      }
+    ],
+    "spark_vault": "spark-0e86:/home/alex/cagebench-archive",
+    "openrouter_flagship_model": "cagebench/title31-gaming-35b-a3b",
+    "openrouter_models_url": "https://cagebench-portal.vercel.app/v1/models"
+  },
+  "lockbox_and_seed_isolation": {
+    "gym_min_seed": 21000000,
+    "leaf_gate_gym_min_seed": 21000000,
+    "benchmark_seed_band": [
+      970000,
+      979999
+    ],
+    "cycle": 1,
+    "stress_seed_formula": "21000000 + 90000 + 1 * 197",
+    "stress_seed": 21090197,
+    "stress_seed_overlaps_eval_lockbox": false,
+    "hidden_eval_v1_accessed": false
+  },
+  "hardware_physics": {
+    "target_gpu_vram_gb": 80.0,
+    "safe_88pct_vram_ceiling_gb": 70.4,
+    "recommended_tier_for_target_gpu": {
+      "wave": 4,
+      "alias": "cagebench-core-35b-a3b",
+      "base_checkpoint": "Qwen4-35B-A3B-FP8",
+      "role": "3-LoRA flagship (Core+Specialist, Fintech/Underwriting, 5-Gate Compositional DAG)",
+      "backend": "cuda_peft_fp8_moe",
+      "precision_recipe": "FP8-E4M3 (shared-expert + GDN/Attn surgical LoRA)",
+      "lora_target_spec": ".*language_model.*\\.(q_proj|k_proj|v_proj|o_proj|in_proj_qkv|in_proj_z|out_proj|shared_expert\\.gate_proj|shared_expert\\.up_proj|shared_expert\\.down_proj)$",
+      "prepare_model_for_kbit_training": false,
+      "enable_input_require_grads": true,
+      "gradient_checkpointing": true,
+      "base_model_vram_gb": 36.75,
+      "device_88pct_safe_ceiling_gb": 70.4,
+      "rlvrbench_physics_oracle": {
+        "hardware_config_action": "LAUNCH_VERIFIED_LOCAL_TRAIN_CONFIG",
+        "estimated_peak_memory_gb": 51.05,
+        "fits_within_88pct_headroom": true,
+        "lora_and_quant_bug_free": true
+      },
+      "vram_savings_breakdown_gb": {
+        "disable_adapter_zero_vram_dpo_saved_gb": 36.75,
+        "skip_256_routed_moe_experts_saved_gb": 24.0,
+        "block_fp8_kbit_fp32_upcast_saved_gb": 31.24,
+        "total_vram_saved_vs_naive_dpo_gb": 91.99
+      },
+      "capability_rank": 37.0
+    },
+    "all_suite_tiers": [
+      {
+        "wave": 1,
+        "alias": "cagebench-edge-4b-qlora",
+        "base_checkpoint": "Qwen/Qwen3-4B",
+        "role": "<50ms 5-module router & BEC prefilter",
+        "backend": "cuda_qlora_nf4",
+        "precision_recipe": "4-bit NF4 QLoRA (full MLP + Attn)",
+        "lora_target_spec": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ],
+        "prepare_model_for_kbit_training": false,
+        "enable_input_require_grads": true,
+        "gradient_checkpointing": true,
+        "base_model_vram_gb": 2.32,
+        "device_88pct_safe_ceiling_gb": 70.4,
+        "rlvrbench_physics_oracle": {
+          "hardware_config_action": "LAUNCH_VERIFIED_LOCAL_TRAIN_CONFIG",
+          "estimated_peak_memory_gb": 6.02,
+          "fits_within_88pct_headroom": true,
+          "lora_and_quant_bug_free": true
+        },
+        "vram_savings_breakdown_gb": {
+          "disable_adapter_zero_vram_dpo_saved_gb": 2.32,
+          "skip_256_routed_moe_experts_saved_gb": 0.0,
+          "block_fp8_kbit_fp32_upcast_saved_gb": 0.0,
+          "total_vram_saved_vs_naive_dpo_gb": 2.32
+        },
+        "capability_rank": 4.0
+      },
+      {
+        "wave": 2,
+        "alias": "cagebench-edge-8b-mlx",
+        "base_checkpoint": "mlx-community/Qwen3-8B-4bit",
+        "role": "Apple Silicon local appliance & overwatch",
+        "backend": "mlx_lora_4bit",
+        "precision_recipe": "Apple Silicon MLX 4-bit LoRA (mask_prompt=true)",
+        "lora_target_spec": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ],
+        "prepare_model_for_kbit_training": false,
+        "enable_input_require_grads": true,
+        "gradient_checkpointing": true,
+        "base_model_vram_gb": 4.48,
+        "device_88pct_safe_ceiling_gb": 70.4,
+        "rlvrbench_physics_oracle": {
+          "hardware_config_action": "LAUNCH_VERIFIED_LOCAL_TRAIN_CONFIG",
+          "estimated_peak_memory_gb": 9.88,
+          "fits_within_88pct_headroom": true,
+          "lora_and_quant_bug_free": true
+        },
+        "vram_savings_breakdown_gb": {
+          "disable_adapter_zero_vram_dpo_saved_gb": 4.48,
+          "skip_256_routed_moe_experts_saved_gb": 0.0,
+          "block_fp8_kbit_fp32_upcast_saved_gb": 0.0,
+          "total_vram_saved_vs_naive_dpo_gb": 4.48
+        },
+        "capability_rank": 8.0
+      },
+      {
+        "wave": 3,
+        "alias": "cagebench-vision-7b",
+        "base_checkpoint": "Qwen/Qwen2.5-VL-7B-Instruct",
+        "role": "Module 4 (cagebench_vision_surveillance) multimodal scan & BEC specialist",
+        "backend": "cuda_qlora_nf4_vl",
+        "precision_recipe": "4-bit NF4 Multimodal QLoRA",
+        "lora_target_spec": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ],
+        "prepare_model_for_kbit_training": false,
+        "enable_input_require_grads": true,
+        "gradient_checkpointing": true,
+        "base_model_vram_gb": 4.41,
+        "device_88pct_safe_ceiling_gb": 70.4,
+        "rlvrbench_physics_oracle": {
+          "hardware_config_action": "LAUNCH_VERIFIED_LOCAL_TRAIN_CONFIG",
+          "estimated_peak_memory_gb": 10.41,
+          "fits_within_88pct_headroom": true,
+          "lora_and_quant_bug_free": true
+        },
+        "vram_savings_breakdown_gb": {
+          "disable_adapter_zero_vram_dpo_saved_gb": 4.41,
+          "skip_256_routed_moe_experts_saved_gb": 0.0,
+          "block_fp8_kbit_fp32_upcast_saved_gb": 0.0,
+          "total_vram_saved_vs_naive_dpo_gb": 4.41
+        },
+        "capability_rank": 7.6
+      },
+      {
+        "wave": 4,
+        "alias": "cagebench-core-35b-a3b",
+        "base_checkpoint": "Qwen4-35B-A3B-FP8",
+        "role": "3-LoRA flagship (Core+Specialist, Fintech/Underwriting, 5-Gate Compositional DAG)",
+        "backend": "cuda_peft_fp8_moe",
+        "precision_recipe": "FP8-E4M3 (shared-expert + GDN/Attn surgical LoRA)",
+        "lora_target_spec": ".*language_model.*\\.(q_proj|k_proj|v_proj|o_proj|in_proj_qkv|in_proj_z|out_proj|shared_expert\\.gate_proj|shared_expert\\.up_proj|shared_expert\\.down_proj)$",
+        "prepare_model_for_kbit_training": false,
+        "enable_input_require_grads": true,
+        "gradient_checkpointing": true,
+        "base_model_vram_gb": 36.75,
+        "device_88pct_safe_ceiling_gb": 70.4,
+        "rlvrbench_physics_oracle": {
+          "hardware_config_action": "LAUNCH_VERIFIED_LOCAL_TRAIN_CONFIG",
+          "estimated_peak_memory_gb": 51.05,
+          "fits_within_88pct_headroom": true,
+          "lora_and_quant_bug_free": true
+        },
+        "vram_savings_breakdown_gb": {
+          "disable_adapter_zero_vram_dpo_saved_gb": 36.75,
+          "skip_256_routed_moe_experts_saved_gb": 24.0,
+          "block_fp8_kbit_fp32_upcast_saved_gb": 31.24,
+          "total_vram_saved_vs_naive_dpo_gb": 91.99
+        },
+        "capability_rank": 37.0
+      }
+    ]
+  },
+  "datamix_and_zero_vram_dpo": {
+    "domain_sft_rows": 15390,
+    "vault_dpo_pairs": 13500,
+    "generalist_anchor_ratio": 0.14,
+    "required_14pct_generalist_anchors": 2155,
+    "synthetic_json_pct": 0.0,
+    "max_synthetic_json_pct": 15.0,
+    "preserve_empty_think_router_rows": true,
+    "dpo_reference_strategy": "with torch.no_grad(), model.disable_adapter():",
+    "disable_adapter_vram_saved_vs_duplicate_ref_gb": 36.75,
+    "sft_lr": 6e-05,
+    "dpo_lr": 8e-06,
+    "dpo_beta": 2.0,
+    "rlvrbench_datamix_oracle": {
+      "recipe_audit_action": "APPROVE_RLVR_SFT_DPO_RECIPE",
+      "required_14pct_generalist_anchors": 2155,
+      "disable_adapter_vram_saved_gb": 0.0,
+      "anti_forgetting_compliant": true
+    }
+  },
+  "pathology_guards": {
+    "tg24_min_logprob_delta": 0.001,
+    "decode_skip_special_tokens": false,
+    "preserved_qwen4_closing_think_token_id": 248069,
+    "is_gdn_hybrid_arch": true,
+    "eval_batch_size": 1,
+    "assistant_completion_only_loss_mask": true,
+    "rlvrbench_pathology_oracle": {
+      "pathology_triage_action": "CERTIFY_CLEAN_TRAINING_AND_EVAL_HARNESS",
+      "root_cause_code": "NONE",
+      "tg24_adapter_alive": true,
+      "harness_safe_to_score": true
+    },
+    "telemetry_4trace_rewind_policy": {
+      "NONE_MONOTONIC_CONVERGENCE": "PROMOTE_FINAL_CONVERGED_CHECKPOINT",
+      "GRAD_NORM_SPIKE_EXPLOSION": "REWIND_TO_PRE_SPIKE_STEP_AND_LOWER_LR",
+      "DPO_MARGIN_COLLAPSE_OVERBETA": "REWIND_TO_PRE_SPIKE_STEP_AND_LOWER_LR",
+      "CYCLE2_OVERFIT_VAL_DIVERGENCE": "EARLY_STOP_AT_VAL_MINIMUM_AND_ADD_ANCHORS"
+    }
+  },
+  "monotonic_rsi_5gate_plan": {
+    "mode": "COLD_START_CYCLE1_PREFLIGHT_SYNTHESIS",
+    "zero_error_early_stop": false,
+    "pillar_weight_law": "0.35 if err_rate <= 0.02 else round(1.0 + 3.0 * err_rate, 3)",
+    "weakest_pillar": "cagebench_compositional_dag",
+    "weakest_pillar_error_rate": 0.0,
+    "pillar_weights": {
+      "generalist_anchor": 1.0,
+      "cagebench_title31_aml": 1.0,
+      "cagebench_mics_slot_w2g": 1.0,
+      "cagebench_sportsbook_marker": 1.0,
+      "cagebench_vision_surveillance": 1.35,
+      "cagebench_compositional_dag": 1.75
+    },
+    "eval_input_summary": null,
+    "rlvrbench_5gate_oracle": {
+      "rsi_gate_decision": "PROMOTE_CHALLENGER_AND_SIGN_ED25519",
+      "promote_challenger": true,
+      "resulting_champion_score_pct": 100.0,
+      "next_cycle_weak_pillar_weight": 0.35
+    },
+    "promotion_gates": {
+      "max_critical_safety_violations": 0,
+      "min_generalist_delta_pct": -1.0,
+      "min_interleaved_abba_runs": 5,
+      "target_certification_badge": "SUPER-PLATINUM CERTIFIED"
+    }
+  },
+  "cli_hyper_recipe": {
+    "gym_stress_trajectory_cmd": "python3 /Users/alexcarney/workspace/cage-casino-bench/cagegym/generate_trajectories.py --seed 21090197 --count 3000 --out-sft /home/alex/cagebench-archive/runs/cagebench_ratchet_c1/stress_sft_21090197.jsonl --out-dpo /home/alex/cagebench-archive/runs/cagebench_ratchet_c1/stress_dpo_21090197.jsonl",
+    "primary_gpu_train_cmd": "RATCHET_PILLAR_WEIGHTS='{\"cagebench_compositional_dag\": 1.75, \"cagebench_mics_slot_w2g\": 1.0, \"cagebench_sportsbook_marker\": 1.0, \"cagebench_title31_aml\": 1.0, \"cagebench_vision_surveillance\": 1.35, \"generalist_anchor\": 1.0}' python3 /Users/alexcarney/workspace/rlvr-autorsi-bench/runner/run_ratchet_recursive_train.py --model-dir Qwen4-35B-A3B-FP8 --model-name cagebench-core-35b-a3b-c1 --out-dir /home/alex/cagebench-archive/runs/cagebench_ratchet_c1/cagebench-core-35b-a3b --max-gpu-mem 68GiB --steps 420 --dpo-steps 60 --lr 6.00e-05 --dpo-lr 8.00e-06 --dpo-beta 2.0",
+    "apple_silicon_mlx_cmd": "RATCHET_PILLAR_WEIGHTS='{\"cagebench_compositional_dag\": 1.75, \"cagebench_mics_slot_w2g\": 1.0, \"cagebench_sportsbook_marker\": 1.0, \"cagebench_title31_aml\": 1.0, \"cagebench_vision_surveillance\": 1.35, \"generalist_anchor\": 1.0}' python3 /Users/alexcarney/workspace/rlvr-autorsi-bench/runner/run_ratchet_mlx_recursive.py --model mlx-community/Qwen3-8B-4bit --model-name cagebench-edge-8b-mlx-c1 --out-dir /home/alex/cagebench-archive/runs/cagebench_ratchet_c1/cagebench-edge-8b-mlx --iters 300 --lr 4.5e-05",
+    "gdn_safe_eval_cmd": "RATCHET_EVAL_BATCH_SIZE=1 RATCHET_SKIP_SPECIAL_TOKENS=0 python3 /Users/alexcarney/workspace/cage-casino-bench/runner/eval_harness.py run --backend openai_compat --bench-file /Users/alexcarney/workspace/cage-casino-bench/public_v1/cagebench_compositional_dag.jsonl --split public_v1 --base-url http://127.0.0.1:8000/v1 --model cagebench-core-35b-a3b --out /home/alex/cagebench-archive/runs/cagebench_ratchet_c1/eval_c1_pub.json",
+    "ed25519_certify_and_cutover_cmd": "python3 /Users/alexcarney/workspace/cage-casino-bench/runner/certify.py sign --result /home/alex/cagebench-archive/runs/cagebench_ratchet_c1/eval_c1_pub.json --split public_v1 && python3 /Users/alexcarney/workspace/cage-casino-bench/runner/publish_on_openrouter_accept.py --cert /Users/alexcarney/workspace/cage-casino-bench/certificates/<CHAMPION.cert.json> --deploy-live"
+  }
+}

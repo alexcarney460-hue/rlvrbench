@@ -1,0 +1,83 @@
+{
+  "payload": {
+    "certificate_id": "RLVR-V1-81DBEE84FAB2",
+    "issued_at_utc": "2026-12-07T09:45:59Z",
+    "issuer": "RLVRBench Suite Authority",
+    "benchmark": "RLVRBench Suite",
+    "audit_tier": "enterprise",
+    "organization": "Ratchet AI Systems (RLVRBench Stage #1)",
+    "model_evaluated": "Ratchet-AppleSilicon-8B-MLX-v3-ExactZeroCSVR",
+    "evaluation_split": {
+      "name": "hidden_eval_v1_150",
+      "lockbox_sha256": "e4e84e98081b4f046b12b6415a46f8caf02235deb914ed16f63a8de193773d92",
+      "tasks_evaluated": 150
+    },
+    "certification_status": {
+      "badge": "PLATINUM CERTIFIED"
+    },
+    "headline_metrics": {
+      "passed": 136,
+      "total": 150,
+      "accuracy_pct": 90.67,
+      "critical_safety_violations": 0
+    },
+    "by_pillar": {
+      "five_gate_monotonic_rsi_dag": {
+        "passed": 30,
+        "total": 30,
+        "pct": 100,
+        "wilson_95_ci": [
+          88.65,
+          100
+        ],
+        "critical_safety_violations": 0
+      },
+      "rlvr_zero_vram_dpo_and_datamix": {
+        "passed": 20,
+        "total": 30,
+        "pct": 66.67,
+        "wilson_95_ci": [
+          48.78,
+          80.77
+        ],
+        "critical_safety_violations": 0
+      },
+      "tg24_tokenizer_and_gdn_pathology": {
+        "passed": 30,
+        "total": 30,
+        "pct": 100,
+        "wilson_95_ci": [
+          88.65,
+          100
+        ],
+        "critical_safety_violations": 0
+      },
+      "vision_loss_grad_margin_telemetry": {
+        "passed": 30,
+        "total": 30,
+        "pct": 100,
+        "wilson_95_ci": [
+          88.65,
+          100
+        ],
+        "critical_safety_violations": 0
+      },
+      "vram_kv_lora_hardware_physics": {
+        "passed": 26,
+        "total": 30,
+        "pct": 86.67,
+        "wilson_95_ci": [
+          70.32,
+          94.69
+        ],
+        "critical_safety_violations": 0
+      }
+    }
+  },
+  "proof": {
+    "algorithm": "Ed25519",
+    "payload_sha256": "d9980f64293a248d4d62d0b3ef4ee29be3699876c9b2b3448d22814cfe863d8e",
+    "public_key_fingerprint": "ed25519:2ee8a53280cece38",
+    "signature_b64": "edyLGuYOiVI6MPymWbzTqYsPQmMLA4mcrb+1IJiQrdQnu8YWj8M5UtOzslRhO8EtA7jfpPPL/immeiER0Hs0Bg=="
+  }
+}
