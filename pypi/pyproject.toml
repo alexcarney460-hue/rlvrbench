@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rlvrbench"
+version = "1.0.0"
+description = "Official CLI & Ed25519 Verifier for RLVRBench Suite v1 (Open-Weight Post-Training, RLVR, Local AI Hardware Physics (MLX/Blackwell/CUDA) & Monotonic RSI)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+[project.scripts]
+rlvrbench = "rlvrbench.cli:main"

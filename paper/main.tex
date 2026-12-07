@@ -1,0 +1,20 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\title{RLVRBench Suite v1: Deterministic Execution and Cryptographic Safety Auditing for Open-Weight Post-Training, RLVR, Local AI Hardware Physics (MLX/Blackwell/CUDA) & Monotonic RSI}
+\author{RLVRBench Post-Training & RSI Certification Authority \\ \texttt{https://rlvrbench.com}}
+\date{2026-12-07}
+\begin{document}
+\maketitle
+\begin{abstract}
+General-purpose language model evaluations fail to capture statutory arithmetic, multi-step state invariants, and adversarial wire/compliance traps in Open-Weight Post-Training, RLVR, Local AI Hardware Physics (MLX/Blackwell/CUDA) & Monotonic RSI. We introduce \textbf{RLVRBench Suite v1}, a 2,520-task zero-PII benchmark graded strictly by deterministic statutory and mathematical execution oracles with zero LLM-as-a-judge subjectivity. To prevent benchmark contamination while enabling open reproducibility, we release a 400-task Apache-2.0 development split alongside a cryptographically pinned 1060-task sealed server lockbox (\texttt{SHA-256: e4e84e98081b4f046b12b6415a46f8ca...}) audited via OpenSSL Ed25519 certificates (\texttt{ed25519:2ee8a53280cece38}).
+\end{abstract}
+\section{Evaluation Pillars}
+\begin{itemize}
+  \item \textbf{Module 1 · RLVRBench-VRAM-HardwarePhysics (1,120 Tasks)}: Exact VRAM & unified-memory math across Apple MLX, DGX Spark GB10, RTX N1X/5070/4090 & H100, plus 256-expert MoE vs small-dense LoRA target surgery.
+  \item \textbf{Module 2 · RLVRBench-RLVR-DPO-DataMix (480 Tasks)}: 100%-mutant-rejecting verifiable reward design, zero-VRAM disable_adapter() DPO, 14% generalist anchors, and <=15% synthetic JSON anti-collapse mix laws.
+  \item \textbf{Module 3 · RLVRBench-Pathology-Triage (400 Tasks)}: Root-cause debugging of TG-24 dead adapters, Qwen4 special-token 248069 stripping, GDN batch>1 padding bleed, and prompt-loss dilution.
+  \item \textbf{Module 4 · RLVRBench-Vision-TelemetryPlots (320 Tasks)}: Multimodal 4-trace loss, grad-norm, DPO reward-margin, and VRAM timeline inspection for pre-spike rewind and early-stop selection.
+  \item \textbf{Module 5 · RLVRBench-Compositional-MonotonicRSI (200 Tasks)}: 5-Gate Multi-Cycle v_k -> v_{k+1} anti-collapse RSI engine enforcing seed isolation, >= -1.0% generalist retention, 5x ABBA speed gates, and pillar re-weighting.
+\end{itemize}
+\end{document}

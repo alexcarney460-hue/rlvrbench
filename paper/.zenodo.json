@@ -1,0 +1,22 @@
+{
+  "title": "RLVRBench Suite v1: A Deterministic Execution and Safety Benchmark for Open-Weight Post-Training, RLVR, Local AI Hardware Physics (MLX/Blackwell/CUDA) & Monotonic RSI",
+  "upload_type": "dataset",
+  "publication_date": "2026-12-07",
+  "creators": [
+    {
+      "name": "RLVRBench Post-Training & RSI Certification Authority"
+    }
+  ],
+  "description": "2520-task deterministic execution and 0.00% CSVR safety benchmark for Open-Weight Post-Training, RLVR, Local AI Hardware Physics (MLX/Blackwell/CUDA) & Monotonic RSI. Sealed lockbox SHA-256: e4e84e98081b4f046b12b6415a46f8caf02235deb914ed16f63a8de193773d92.",
+  "access_right": "open",
+  "license": "Apache-2.0",
+  "keywords": [
+    "benchmark",
+    "rlvr",
+    "post-training",
+    "lora",
+    "dpo",
+    "local-ai",
+    "rsi"
+  ]
+}

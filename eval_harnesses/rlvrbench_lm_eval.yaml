@@ -1,0 +1,14 @@
+task: rlvrbench_dev_v1
+dataset_path: json
+dataset_kwargs:
+  data_files:
+    test: data/dev.jsonl
+output_type: generate_until
+generation_kwargs:
+  until:
+    - "<|im_end|>"
+  do_sample: false
+  temperature: 0.0
+metadata:
+  version: 1.0
+  official_sealed_leaderboard: https://rlvrbench.com
