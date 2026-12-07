@@ -1,11 +1,13 @@
 {
-  "suite": "RLVRBench Local AI Physics & Monotonic RSI Suite",
+  "suite": "Ratchet (RLVRBench Local AI & Monotonic RSI Suite)",
   "slug": "rlvrbench",
   "queue_rank": 1,
   "governing_skill": "portfolio-rsi-queue",
   "rsi_queue_accelerator": {
-    "role": "IS_THE_QUEUE_ACCELERATOR",
-    "description": "Trains immediately after Deadfall (Stage #2) to drive zero-OOM VRAM/LoRA config synthesis, TG-24/GDN triage, telemetry rewind, and pillar re-weighting for all 8 downstream suites."
+    "model_brand": "Ratchet",
+    "flagship_model": "ratchet/trainer-35b-a3b",
+    "role": "IS_THE_STAGE_1_QUEUE_ACCELERATOR",
+    "description": "Trains at Stage #1 directly after Fleetie (in front of Deadfall) so Ratchet drives zero-OOM VRAM/LoRA config synthesis, TG-24/GDN triage, telemetry rewind, and pillar re-weighting for Deadfall + all 8 vertical suites."
   },
   "total_suite_tasks": 2520,
   "five_suite_modules": [
@@ -24,7 +26,7 @@
   "serving_and_training_tiers": [
     {
       "wave": 1,
-      "alias": "rlvrbench-edge-4b-qlora",
+      "alias": "ratchet-edge-4b-qlora",
       "base": "Qwen/Qwen3-4B",
       "role": "<50ms 5-module router & BEC prefilter",
       "hosts": [
@@ -35,7 +37,7 @@
     },
     {
       "wave": 2,
-      "alias": "rlvrbench-edge-8b-mlx",
+      "alias": "ratchet-edge-8b-mlx",
       "base": "mlx-community/Qwen3-8B-4bit",
       "role": "Apple Silicon local appliance & overwatch",
       "hosts": [
@@ -44,7 +46,7 @@
     },
     {
       "wave": 3,
-      "alias": "rlvrbench-vision-7b",
+      "alias": "ratchet-vision-7b",
       "base": "Qwen/Qwen2.5-VL-7B-Instruct",
       "role": "Module 4 (rlvrbench_vision_telemetry) multimodal scan & BEC specialist",
       "hosts": [
@@ -53,7 +55,7 @@
     },
     {
       "wave": 4,
-      "alias": "rlvrbench-core-35b-a3b",
+      "alias": "ratchet-core-35b-a3b",
       "base": "Qwen4-35B-A3B-FP8",
       "role": "3-LoRA flagship (Core+Specialist, Fintech/Underwriting, 5-Gate Compositional DAG)",
       "hosts": [
@@ -90,8 +92,8 @@
     }
   },
   "openrouter_cutover": {
-    "provider_slug": "rlvrbench",
-    "flagship_model_id": "rlvrbench/autorsi-trainer-35b-a3b",
+    "provider_slug": "ratchet",
+    "flagship_model_id": "ratchet/trainer-35b-a3b",
     "schema_2_4_models_url": "https://rlvrbench-portal.vercel.app/v1/models",
     "privacy_zdr_url": "https://rlvrbench-portal.vercel.app/privacy",
     "run_until_status": "APPROVED_LIVE",

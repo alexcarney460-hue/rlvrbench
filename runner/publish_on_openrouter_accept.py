@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publishes Certified RLVRBench Local AI Physics & Monotonic RSI Suite Champion Upon OpenRouter Provider Acceptance."""
+"""Publishes Certified Ratchet (RLVRBench Local AI & Monotonic RSI Suite) Champion Upon OpenRouter Provider Acceptance."""
 from __future__ import annotations
 import argparse, json, subprocess, sys
 from pathlib import Path
@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KIT_ROOT = Path("/Users/alexcarney/workspace/benchmark-publish-kit")
 SLUG = "rlvrbench"
-MODEL_ID = "rlvrbench/autorsi-trainer-35b-a3b"
+MODEL_ID = "ratchet/trainer-35b-a3b"
 
 def main() -> int:
     ap = argparse.ArgumentParser()
