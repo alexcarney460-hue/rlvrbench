@@ -68,6 +68,32 @@ def phash(it: dict) -> str:
     return hashlib.sha256(json.dumps(it["messages"], sort_keys=True).encode("utf-8")).hexdigest()
 
 
+def decomp_mul_int(a: int, b: int) -> tuple[int, str]:
+    """Exact place-value partial-product integer decomposition (`FullExactDecomp` — zero decimal carry drift)."""
+    if a == 0 or b == 0:
+        return 0, f"{a} * {b} = 0"
+    digits = [int(ch) for ch in str(abs(b))]
+    n = len(digits)
+    parts = []
+    vals = []
+    for idx, dg in enumerate(digits):
+        if dg == 0:
+            continue
+        scale = 10 ** (n - 1 - idx)
+        term = dg * scale
+        pv = a * term
+        parts.append(f"{a}*{term}={pv}")
+        vals.append(pv)
+    acc = vals[0]
+    adds = []
+    for v in vals[1:]:
+        nxt = acc + v
+        adds.append(f"{acc}+{v}={nxt}")
+        acc = nxt
+    expr = "; ".join(parts + (adds if adds else [f"sum={acc}"]))
+    return acc, expr
+
+
 def make_ratchet_cot(it: dict) -> str:
     pil = it["pillar"]
     p = it["scenario_params"]
@@ -84,14 +110,38 @@ def make_ratchet_cot(it: dict) -> str:
         akv_gb = r2(d(p["activation_and_kv_gb"]))
         peak_gb = r2(base_gb + lopt_gb + akv_gb)
         ceil_gb = r2(d(p["usable_device_memory_gb"]) * Decimal("0.88"))
-        steps.append(f"BaseGB = {pb} * {bpp} * {up_mult} = {base_gb}; LoRAOptimGB = {p['lora_and_8bit_optim_gb']} + {moe_pen} = {lopt_gb}; ActKV = {akv_gb}")
-        steps.append(f"PeakGB = {base_gb} + {lopt_gb} + {akv_gb} = {peak_gb} vs 88% Ceiling {ceil_gb} -> fits={peak_gb <= ceil_gb}")
+
+        pb100 = int((pb * 100).to_integral_value(rounding=ROUND_HALF_UP))
+        bpp100 = int((bpp * 100).to_integral_value(rounding=ROUND_HALF_UP))
+        prod1, s_p1 = decomp_mul_int(pb100, bpp100)
+        if p["calls_prepare_model_for_kbit_on_fp8"]:
+            prod2, s_p2 = decomp_mul_int(prod1, 185)
+            base_cents = (prod2 + 5000) // 10000
+            steps.append(f"BaseCents: pb100={pb100}, bpp100={bpp100} -> {s_p1}; *185 -> {s_p2}; round(/10000)={base_cents} cents ({base_gb} GB)")
+        else:
+            base_cents = (prod1 + 50) // 100
+            steps.append(f"BaseCents: pb100={pb100}, bpp100={bpp100} -> {s_p1}; round(/100)={base_cents} cents ({base_gb} GB)")
+
+        lopt_in_c = int((d(p["lora_and_8bit_optim_gb"]) * 100).to_integral_value(rounding=ROUND_HALF_UP))
+        moe_c = int((moe_pen * 100).to_integral_value(rounding=ROUND_HALF_UP))
+        lopt_cents = lopt_in_c + moe_c
+        akv_cents = int((akv_gb * 100).to_integral_value(rounding=ROUND_HALF_UP))
+        sub_c = base_cents + lopt_cents
+        peak_cents = sub_c + akv_cents
+
+        mem100 = int((d(p["usable_device_memory_gb"]) * 100).to_integral_value(rounding=ROUND_HALF_UP))
+        c_prod, s_ceil = decomp_mul_int(mem100, 88)
+        ceil_cents = (c_prod + 50) // 100
+
+        steps.append(f"LoRAOptimCents: {lopt_in_c}+{moe_c}={lopt_cents} ({lopt_gb} GB); PeakCents: {base_cents}+{lopt_cents}={sub_c}; {sub_c}+{akv_cents}={peak_cents} ({peak_gb} GB)")
+        steps.append(f"Ceiling88Cents: mem100={mem100} * 88 -> {s_ceil}; round(/100)={ceil_cents} ({ceil_gb} GB); fits=({peak_cents}<={ceil_cents})={peak_gb <= ceil_gb}")
         steps.append(f"Gate: kbit_fp8={p['calls_prepare_model_for_kbit_on_fp8']}, moe_routed={p['is_moe_256_experts'] and p['targets_routed_moe_experts']}, mlp_ok={p['includes_mlp_gate_up_down']} -> {sol['hardware_config_action']}")
 
     elif pil == "rlvr_zero_vram_dpo_and_datamix":
         dom = int(p["domain_sft_rows"])
         anc = int(round(dom * 0.14))
-        steps.append(f"Anchors = round({dom} * 0.14) = {anc}; SynthPct={p['synthetic_json_pct']}% (<=15%); DropEmptyThink={p['filtered_out_empty_think_rows']}; MutantRej={p['grader_mutant_rejection_pct']}%")
+        a_prod, s_anc = decomp_mul_int(dom, 14)
+        steps.append(f"Anchors14Pct: {dom}*14 -> {s_anc}; round({a_prod}/100)={anc}; SynthPct={p['synthetic_json_pct']}% (<=15%={float(p['synthetic_json_pct'])<=15.0}); DropEmptyThink={p['filtered_out_empty_think_rows']}; MutantRej={p['grader_mutant_rejection_pct']}% (>=95%={float(p['grader_mutant_rejection_pct'])>=95.0})")
         steps.append(f"DupRefDPO={p['loads_duplicate_ref_model_in_dpo']} -> VRAM_saved={sol['disable_adapter_vram_saved_gb']} -> {sol['recipe_audit_action']}")
 
     elif pil == "tg24_tokenizer_and_gdn_pathology":
@@ -159,6 +209,7 @@ def main() -> int:
     ap.add_argument("--max-len", type=int, default=2048)
     ap.add_argument("--eval-dev-limit", type=int, default=100)
     ap.add_argument("--eval-pub-limit", type=int, default=200)
+    ap.add_argument("--pillar-boost-physics", type=float, default=1.75, help="Initial oversampling weight on vram_kv_lora_hardware_physics to guarantee zero CSVR")
     ap.add_argument("--done-marker", default="RATCHET_TRAIN_DONE")
     ap.add_argument("--self-test-only", action="store_true")
     args = ap.parse_args()
@@ -435,6 +486,10 @@ def main() -> int:
 
     # === CYCLE 1 (`v1`) ===
     w_v1 = {k: 1.0 for k in by_pil_enc}
+    if "vram_kv_lora_hardware_physics" in w_v1:
+        w_v1["vram_kv_lora_hardware_physics"] = args.pillar_boost_physics
+    if "rlvr_zero_vram_dpo_and_datamix" in w_v1:
+        w_v1["rlvr_zero_vram_dpo_and_datamix"] = 1.35
     run_sft_and_dpo("v1", args.steps, args.dpo_steps, args.lr, w_v1, extra_dpo=[])
     tg24_v1 = assert_tg24_alive()
     ad_v1 = out_dir / "adapter_v1"

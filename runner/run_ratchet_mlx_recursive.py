@@ -100,6 +100,7 @@ def main() -> int:
     ap.add_argument("--per-module-train", type=int, default=360)
     ap.add_argument("--eval-dev-limit", type=int, default=75)
     ap.add_argument("--eval-pub-limit", type=int, default=150)
+    ap.add_argument("--resume-adapter", default=None, help="Optional initial adapter safetensors path for v3 Zero-CSVR polish")
     ap.add_argument("--done-marker", default="RATCHET_MLX_DONE")
     ap.add_argument("--self-test-only", action="store_true")
     args = ap.parse_args()
@@ -150,8 +151,14 @@ def main() -> int:
     data_v1 = out_dir / "data_v1"
     ad_v1 = out_dir / "adapters_v1"
     yaml_v1 = out_dir / "lora_v1.yaml"
-    build_data_dir(data_v1, {k: 1.0 for k in by_pil_rows}, max(900, args.iters * 3), 8801)
-    write_mlx_yaml(yaml_v1, args.model, data_v1, ad_v1, args.num_layers, args.rank, args.scale, args.iters, args.lr)
+    init_w = {k: 1.0 for k in by_pil_rows}
+    if "vram_kv_lora_hardware_physics" in init_w:
+        init_w["vram_kv_lora_hardware_physics"] = 2.2
+    if "rlvr_zero_vram_dpo_and_datamix" in init_w:
+        init_w["rlvr_zero_vram_dpo_and_datamix"] = 1.45
+    build_data_dir(data_v1, init_w, max(900, args.iters * 3), 8801)
+    res_p = Path(args.resume_adapter) if args.resume_adapter else None
+    write_mlx_yaml(yaml_v1, args.model, data_v1, ad_v1, args.num_layers, args.rank, args.scale, args.iters, args.lr, resume_file=res_p)
 
     print(f"[{args.model_name}] Launching Cycle 1 MLX LoRA ({args.iters} iters)...", flush=True)
     subprocess.run([sys.executable, "-m", "mlx_lm.lora", "-c", str(yaml_v1)], check=True)
