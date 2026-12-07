@@ -35,6 +35,8 @@ ACCOUNTS = {
     "rc": "cad6cc57af673832126ed5ab",
     "ga": "f5d5851fedac34f8948973a9",
     "pu": "0b4f226cc6fa3a4528b31f77",
+    "ae": "464813ac4402d370e39a6705",
+    "al": "5634a0a56f42c7784147993e",
 }
 
 ROTATION_ORDER = ["A100", "L4", "G4", "H100", "L4", "T4"]
@@ -118,6 +120,8 @@ if not (root / 'runner/run_ratchet_recursive_train.py').exists():
     if root.exists():
         shutil.rmtree(root)
     subprocess.run(['git', 'clone', '--depth', '1', 'https://github.com/alexcarney460-hue/rlvrbench.git', str(root)], check=True)
+else:
+    subprocess.run(['git', '-C', str(root), 'pull', '--ff-only'], check=False)
 sup = root / 'ratchet_supervisor.py'
 sup.write_text('''import os, subprocess, sys
 subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -149,7 +153,7 @@ print(f"DEPLOYED_OK::pid={{p.pid}} alive={{os.path.exists(f'/proc/{{p.pid}}')}} 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--accounts", default="ar,rc,ga,pu")
+    ap.add_argument("--accounts", default="ar,rc,ga,pu,ae,al")
     ap.add_argument("--waves", type=int, default=240, help="Number of hunting waves (with --pause-s 25s = ~100 min persistent daemon)")
     ap.add_argument("--pause-s", type=float, default=25.0, help="Polite pause between rotated 1-per-account waves")
     ap.add_argument("--full-sleep-s", type=float, default=120.0, help="Sleep interval when all accounts are 4/4 full in --daemon mode")
